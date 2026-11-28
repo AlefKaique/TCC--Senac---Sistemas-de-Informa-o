@@ -508,14 +508,12 @@
         openModal({
             title: p.name,
             bodyHtml: `
-        <div class="hydro-detail-row"><span>Descrição</span><span>${escapeHtml(p.desc)}</span></div>
         <div class="hydro-detail-row"><span>Lote</span><span>${p.lote ? escapeHtml(p.lote) : '—'}</span></div>
         <div class="hydro-detail-row"><span>Categoria</span><span>${escapeHtml(p.category)}</span></div>
         <div class="hydro-detail-row"><span>Quantidade</span><span>${formatQuantity(p.quantity, p.unit)}</span></div>
         <div class="hydro-detail-row"><span>Estoque mínimo</span><span>${formatQuantity(p.minStock, p.unit)}</span></div>
         <div class="hydro-detail-row"><span>Validade</span><span>${validadeValue}</span></div>
         <div class="hydro-detail-row"><span>Preço unitário</span><span>${p.price === null ? 'Defina o preço deste item' : formatCurrency(p.price)}</span></div>
-        <div class="hydro-detail-row"><span>Valor em estoque</span><span>${p.price === null ? '—' : formatCurrency(p.price * p.quantity)}</span></div>
         <div class="hydro-detail-row"><span>Status</span><span><span class="hydro-badge ${statusBadgeClass(status)}">${status}</span></span></div>
       `,
             footerHtml: `<button class="hydro-btn hydro-btn-outline hydro-btn-sm" id="hydroModalOkBtn">Fechar</button>`,
