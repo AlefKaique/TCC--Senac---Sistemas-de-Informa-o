@@ -133,7 +133,34 @@
     const skuInput = document.getElementById('hydroProdSku');
     let pedidoSku = 0;
 
+    /* ================= Código próprio de hortifrúti =================
+       O código de 500 a 599 é só para frutas, verduras e legumes (é o que o
+       Caixa usa para os itens pesados sem código de barras). O campo fica
+       escondido até a categoria ser de hortifrúti: "Hortifruti" (padrão) ou
+       uma categoria criada pela loja com nome do ramo ("Frutas",
+       "Verduras", "Legumes", "Hortaliças"...). Ao esconder, o valor é
+       apagado, para não ir junto com um produto de outra categoria. */
+    const linhaCodigoHortifruti = document.getElementById('hydroProdCodeRow');
+    const campoCodigoHortifruti = document.getElementById('hydroProdCode');
+    const PALAVRAS_HORTIFRUTI = ['hortifrut', 'horti', 'fruta', 'verdura', 'legume', 'hortalica', 'feira', 'folhagem'];
+
+    function ehCategoriaHortifruti(categoria) {
+        const chave = String(categoria || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        return PALAVRAS_HORTIFRUTI.some((palavra) => chave.includes(palavra));
+    }
+
+    function atualizarCampoHortifruti() {
+        const mostrar = ehCategoriaHortifruti(categoriaSelect.value);
+        linhaCodigoHortifruti.hidden = !mostrar;
+        if (!mostrar) {
+            campoCodigoHortifruti.value = '';
+            const erro = document.querySelector('[data-error-for="hydroProdCode"]');
+            if (erro) erro.textContent = '';
+        }
+    }
+
     async function atualizarPreviaSku() {
+        atualizarCampoHortifruti();
         const categoria = categoriaSelect.value;
         const pedido = ++pedidoSku; // só a resposta do último pedido vale
         skuInput.value = '';
@@ -159,6 +186,8 @@
     document.getElementById('hydroProductForm').addEventListener('reset', () => {
         pedidoSku++;
         skuInput.placeholder = 'Escolha a categoria';
+        // O "reset" só devolve os valores depois deste evento.
+        setTimeout(atualizarCampoHortifruti, 0);
     });
 
     montarListaCategorias([]); // padrões já na tela enquanto a API responde

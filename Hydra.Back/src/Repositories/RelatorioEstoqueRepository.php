@@ -9,8 +9,9 @@ use Hydra\Controllers\DocumentoEstoqueController;
  * estoque, focado no produto e sem valores em dinheiro.
  *
  *   - resumo()         cartões do topo: entradas e saídas do período;
- *   - porProduto()     quanto entrou, quanto foi vendido e quanto saiu por
- *                      outros motivos, produto a produto, no período;
+ *   - porProduto()     quanto entrou e quanto foi vendido, produto a
+ *                      produto, no período;
+ *   - sugestoes()      nomes de produto para a busca da tela, enquanto digita;
  *   - movimentacoes()  cada entrada e saída do período, com o motivo;
  *   - emFalta()        produtos que acabaram ou estão no mínimo (agora);
  *   - vencendo()       lotes vencidos ou que vencem em até N dias (agora).
@@ -46,6 +47,36 @@ final class RelatorioEstoqueRepository
             ['ct_loja' => $this->idLoja, 'ct_filial' => $this->idFilial]
         );
         return array_map('strval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /**
+     * Sugestões para o campo "Produto" enquanto a pessoa digita: mesmos
+     * critérios da busca do relatório (nome, código de barras, PLU, código)
+     * e da categoria escolhida. Os nomes que COMEÇAM com o texto vêm antes
+     * dos que só o contêm; produtos ativos antes dos inativos.
+     *
+     * @return array<int,array{nome:string,categoria:string,codigo_barras:?string,inativo:bool}>
+     */
+    public function sugestoes(int $limite): array
+    {
+        [$filtro, $params] = $this->filtroProdutos('sg');
+        $params['sg_inicio'] = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $this->busca) . '%';
+        $params['sg_limite'] = $limite;
+        $linhas = $this->consultar(
+            "SELECT p.nome, p.categoria, p.codigo_barras, p.status
+               FROM produtos p
+              WHERE {$filtro}
+              ORDER BY p.status = 'ativo' DESC, p.nome LIKE :sg_inicio ESCAPE '!' DESC, p.nome ASC
+              LIMIT :sg_limite",
+            $params
+        )->fetchAll();
+
+        return array_map(static fn (array $linha): array => [
+            'nome' => (string) $linha['nome'],
+            'categoria' => (string) $linha['categoria'],
+            'codigo_barras' => $linha['codigo_barras'] !== null && $linha['codigo_barras'] !== '' ? (string) $linha['codigo_barras'] : null,
+            'inativo' => $linha['status'] !== 'ativo',
+        ], $linhas);
     }
 
     /**
@@ -87,6 +118,11 @@ final class RelatorioEstoqueRepository
      * canceladas, que devolvem o produto ao estoque; por isso o
      * cancelamento não conta como entrada.
      *
+     * A coluna "Outras saídas" (perdas, vencimentos, ajustes) saiu da tela;
+     * produto que só teve esse tipo de saída no período não entra aqui, pois
+     * ficaria com a linha toda em branco. Essas saídas continuam na lista
+     * de movimentações (movimentacoes()).
+     *
      * @return array<int,array<string,mixed>>
      */
     public function porProduto(\DateTimeImmutable $de, \DateTimeImmutable $ate, int $limite): array
@@ -98,12 +134,12 @@ final class RelatorioEstoqueRepository
                     SUM(CASE WHEN m.tipo = 'entrada' AND m.origem <> 'cancelamento_venda' THEN m.quantidade ELSE 0 END) AS entradas,
                     SUM(CASE WHEN m.tipo = 'saida' AND m.origem = 'venda' THEN m.quantidade ELSE 0 END)
                       - SUM(CASE WHEN m.tipo = 'entrada' AND m.origem = 'cancelamento_venda' THEN m.quantidade ELSE 0 END) AS vendido,
-                    SUM(CASE WHEN m.tipo = 'saida' AND m.origem <> 'venda' THEN m.quantidade ELSE 0 END) AS outras_saidas,
                     COUNT(*) AS movimentacoes
                FROM movimentacoes_estoque m
                JOIN produtos p ON p.id_produto = m.id_produto
               WHERE {$filtro}
               GROUP BY p.id_produto
+             HAVING entradas > 0 OR vendido <> 0
               ORDER BY p.nome ASC
               LIMIT :pp_limite",
             $params
@@ -116,7 +152,6 @@ final class RelatorioEstoqueRepository
             'unidade' => $linha['unidade'],
             'entradas' => round((float) $linha['entradas'], 3),
             'vendido' => round((float) $linha['vendido'], 3),
-            'outras_saidas' => round((float) $linha['outras_saidas'], 3),
             'movimentacoes' => (int) $linha['movimentacoes'],
             'estoque' => round((float) $linha['quantidade'], 3),
             'estoque_minimo' => round((float) $linha['estoque_minimo'], 3),

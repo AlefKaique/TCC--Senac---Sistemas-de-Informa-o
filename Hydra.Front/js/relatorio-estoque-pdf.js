@@ -286,11 +286,11 @@
         /* ----- Entradas e saídas por produto ----- */
         if (mostrar.porProduto) {
             titulo('Entradas e saídas por produto',
-                '"Vendido" já desconta as vendas canceladas. "Outras saídas" são perdas, vencimentos, ajustes e devoluções. "Estoque agora" é a quantidade no momento em que o PDF foi gerado.');
+                '"Vendido" já desconta as vendas canceladas. Perdas, vencimentos e ajustes aparecem na lista de movimentações. "Estoque agora" é a quantidade no momento em que o PDF foi gerado.');
             const porProduto = dados.por_produto || [];
             if (porProduto.length) {
                 tabela(
-                    ['Produto', 'Categoria', 'Entradas', 'Vendido', 'Outras saídas', 'Estoque agora', 'Situação'],
+                    ['Produto', 'Categoria', 'Entradas', 'Vendido', 'Estoque agora', 'Situação'],
                     porProduto.map((item) => {
                         const situacoes = [textoEstoque(item.situacao_estoque), textoValidade(item.vence_em_dias)].filter(Boolean);
                         return [
@@ -298,21 +298,19 @@
                             item.categoria || '',
                             qtdOuTraco(item.entradas, item.unidade, '+'),
                             qtdOuTraco(item.vendido, item.unidade),
-                            qtdOuTraco(item.outras_saidas, item.unidade),
                             quantidade(item.estoque, item.unidade),
                             situacoes.length ? situacoes.join(' / ') : 'Normal',
                         ];
                     }),
                     {
-                        0: { cellWidth: 42, fontStyle: 'bold' },
-                        1: { cellWidth: 23 },
+                        0: { cellWidth: 50, fontStyle: 'bold' },
+                        1: { cellWidth: 28 },
                         2: { halign: 'right' },
                         3: { halign: 'right' },
                         4: { halign: 'right' },
-                        5: { halign: 'right' },
-                        6: { cellWidth: 35 },
+                        5: { cellWidth: 38 },
                     },
-                    6
+                    5
                 );
                 if (dados.por_produto_limitado) semDados('A lista mostra os primeiros 1.000 produtos. Use a busca para ver outros.');
             } else {

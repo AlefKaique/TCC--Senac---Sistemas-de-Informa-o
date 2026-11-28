@@ -39,6 +39,7 @@
         de: $('reDe'),
         ate: $('reAte'),
         busca: $('reBusca'),
+        sugestoes: $('reSugestoes'),
         categoria: $('reCategoria'),
         pdf: $('rePdf'),
         info: $('reInfo'),
@@ -371,8 +372,8 @@
         dom.conteudo.movimentacoes.hidden = !lista;
         dom.ajudaMovimento.innerHTML = lista
             ? 'Cada entrada e saída do período, da mais recente para a mais antiga, com o motivo e quem registrou.'
-            : 'Quanto entrou e quanto saiu de cada produto no período. <strong>Vendido</strong> já desconta as vendas canceladas; '
-                + '<strong>Outras saídas</strong> são perdas, vencimentos, ajustes e devoluções. Toque no nome de uma coluna para ordenar.';
+            : 'Quanto entrou e quanto foi vendido de cada produto no período. <strong>Vendido</strong> já desconta as vendas canceladas. '
+                + 'Perdas, vencimentos e ajustes aparecem em <strong>Cada movimentação</strong>. Toque no nome de uma coluna para ordenar.';
     }
 
     function carregandoOuErro(alvo) {
@@ -452,7 +453,6 @@
             return `<tr>${celulaProduto(item.nome, item.categoria)}`
                 + `${celulaQtd(item.entradas, item.unidade, true)}`
                 + `${celulaQtd(item.vendido, item.unidade)}`
-                + `${celulaQtd(item.outras_saidas, item.unidade)}`
                 + `<td class="re-num">${escapeHtml(quantidade(item.estoque, item.unidade))}</td>`
                 + `<td><div class="re-selos">${selos.length ? selos.map(selo).join('') : selo({ texto: 'Normal', cor: 'verde' })}</div></td></tr>`;
         });
@@ -464,7 +464,6 @@
             { texto: 'Produto', ordenar: 'nome' },
             { texto: 'Entradas', num: true, ordenar: 'entradas' },
             { texto: 'Vendido', num: true, ordenar: 'vendido' },
-            { texto: 'Outras saídas', num: true, ordenar: 'outras_saidas' },
             { texto: 'Estoque agora', num: true, ordenar: 'estoque' },
             { texto: 'Situação', ordenar: 'situacao' },
         ], linhas) + rodape;
@@ -656,6 +655,124 @@
         }
     }
 
+    /* ================= Busca: sugestões enquanto digita =================
+       Lista de produtos que combinam com o texto, logo abaixo do campo
+       (GET /api/relatorios/estoque-produtos/sugestoes, mesma permissão do
+       relatório). Escolher uma aplica a busca na hora; seta para cima e
+       para baixo percorrem a lista, Enter escolhe e Esc fecha. */
+
+    let buscaTimer = null;
+    const sugestoes = { lista: [], ativa: -1, pedido: 0, timer: null };
+
+    function aplicarBusca(texto) {
+        clearTimeout(buscaTimer);
+        const valor = String(texto || '').trim();
+        if (valor === state.busca) return;
+        state.busca = valor;
+        state.pagina = 1;
+        carregar();
+    }
+
+    async function buscarSugestoes() {
+        const termo = dom.busca.value.trim();
+        const pedido = ++sugestoes.pedido;
+        if (!termo || state.visitante || !state.pronto) {
+            fecharSugestoes();
+            return;
+        }
+        try {
+            const params = new URLSearchParams({ busca: termo });
+            if (state.categoria) params.set('categoria', state.categoria);
+            const resposta = await window.hydraApi(`/relatorios/estoque-produtos/sugestoes?${params}`);
+            // Só vale a resposta do último pedido, e só se o campo ainda está em foco.
+            if (pedido !== sugestoes.pedido || document.activeElement !== dom.busca) return;
+            sugestoes.lista = resposta.sugestoes || [];
+            sugestoes.ativa = -1;
+            renderizarSugestoes(termo);
+        } catch (erro) {
+            if (pedido === sugestoes.pedido) fecharSugestoes();
+        }
+    }
+
+    /** Nome com o trecho digitado em destaque (texto escapado antes). */
+    function nomeComDestaque(nome, termo) {
+        const posicao = nome.toLocaleLowerCase('pt-BR').indexOf(termo.toLocaleLowerCase('pt-BR'));
+        if (posicao < 0) return escapeHtml(nome);
+        return escapeHtml(nome.slice(0, posicao))
+            + `<mark>${escapeHtml(nome.slice(posicao, posicao + termo.length))}</mark>`
+            + escapeHtml(nome.slice(posicao + termo.length));
+    }
+
+    function renderizarSugestoes(termo) {
+        if (!sugestoes.lista.length) {
+            dom.sugestoes.innerHTML = '<li class="re-sugestao-vazia" role="option" aria-disabled="true">Nenhum produto encontrado com esse nome</li>';
+        } else {
+            dom.sugestoes.innerHTML = sugestoes.lista.map((item, indice) => {
+                const detalhes = [item.categoria, item.codigo_barras].filter(Boolean).map(escapeHtml).join(' · ');
+                return `<li class="re-sugestao" role="option" id="reSugestao-${indice}" data-indice="${indice}" aria-selected="false">`
+                    + `<span class="re-sugestao-nome">${nomeComDestaque(item.nome, termo)}</span>`
+                    + `<span class="re-sugestao-detalhe">${detalhes}${item.inativo ? ' <span class="re-sugestao-inativo">inativo</span>' : ''}</span>`
+                    + '</li>';
+            }).join('');
+        }
+        dom.sugestoes.hidden = false;
+        dom.busca.setAttribute('aria-expanded', 'true');
+        dom.busca.removeAttribute('aria-activedescendant');
+    }
+
+    function fecharSugestoes() {
+        dom.sugestoes.hidden = true;
+        dom.sugestoes.innerHTML = '';
+        sugestoes.lista = [];
+        sugestoes.ativa = -1;
+        dom.busca.setAttribute('aria-expanded', 'false');
+        dom.busca.removeAttribute('aria-activedescendant');
+    }
+
+    function marcarSugestao(indice) {
+        sugestoes.ativa = indice;
+        dom.sugestoes.querySelectorAll('.re-sugestao').forEach((li, i) => {
+            const ativa = i === indice;
+            li.classList.toggle('re-ativa', ativa);
+            li.setAttribute('aria-selected', String(ativa));
+            if (ativa) li.scrollIntoView({ block: 'nearest' });
+        });
+        if (indice >= 0) dom.busca.setAttribute('aria-activedescendant', `reSugestao-${indice}`);
+        else dom.busca.removeAttribute('aria-activedescendant');
+    }
+
+    function escolherSugestao(indice) {
+        const item = sugestoes.lista[indice];
+        if (!item) return;
+        dom.busca.value = item.nome;
+        fecharSugestoes();
+        sugestoes.pedido += 1; // descarta sugestões que ainda estavam a caminho
+        clearTimeout(sugestoes.timer);
+        aplicarBusca(item.nome);
+    }
+
+    function teclaNaBusca(evento) {
+        const aberta = !dom.sugestoes.hidden && sugestoes.lista.length > 0;
+        if (evento.key === 'ArrowDown' && aberta) {
+            evento.preventDefault();
+            marcarSugestao((sugestoes.ativa + 1) % sugestoes.lista.length);
+        } else if (evento.key === 'ArrowUp' && aberta) {
+            evento.preventDefault();
+            marcarSugestao(sugestoes.ativa <= 0 ? sugestoes.lista.length - 1 : sugestoes.ativa - 1);
+        } else if (evento.key === 'Enter') {
+            evento.preventDefault();
+            if (aberta && sugestoes.ativa >= 0) {
+                escolherSugestao(sugestoes.ativa);
+            } else {
+                fecharSugestoes();
+                aplicarBusca(dom.busca.value); // Enter sem escolher: busca o que foi digitado
+            }
+        } else if (evento.key === 'Escape' && !dom.sugestoes.hidden) {
+            evento.preventDefault();
+            fecharSugestoes();
+        }
+    }
+
     function ligarEventos() {
         [dom.de, dom.ate].forEach((campo) => {
             // Espera a pessoa terminar de digitar o ano antes de buscar.
@@ -672,16 +789,21 @@
             });
         });
 
-        let buscaTimer = null;
         dom.busca.addEventListener('input', () => {
             clearTimeout(buscaTimer);
-            buscaTimer = setTimeout(() => {
-                const valor = dom.busca.value.trim();
-                if (valor === state.busca) return;
-                state.busca = valor;
-                state.pagina = 1;
-                carregar();
-            }, 450);
+            buscaTimer = setTimeout(() => aplicarBusca(dom.busca.value), 450);
+            // As sugestões respondem mais rápido que o relatório inteiro.
+            clearTimeout(sugestoes.timer);
+            sugestoes.timer = setTimeout(buscarSugestoes, 180);
+        });
+        dom.busca.addEventListener('keydown', teclaNaBusca);
+        // Espera o clique numa sugestão terminar antes de fechar a lista.
+        dom.busca.addEventListener('blur', () => setTimeout(fecharSugestoes, 120));
+        dom.sugestoes.addEventListener('mousedown', (evento) => {
+            const opcao = evento.target.closest('[data-indice]');
+            if (!opcao) return;
+            evento.preventDefault(); // não tira o foco do campo
+            escolherSugestao(Number(opcao.dataset.indice));
         });
 
         dom.categoria.addEventListener('change', () => {

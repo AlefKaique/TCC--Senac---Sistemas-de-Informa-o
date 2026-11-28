@@ -39,7 +39,7 @@
     if (scriptAtual && scriptAtual.src && !document.querySelector('link[data-hydra-notificacoes]')) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = new URL('../css/notificacoes.css?v=2026112830', scriptAtual.src).href;
+        link.href = new URL('../css/notificacoes.css?v=2026112840', scriptAtual.src).href;
         link.setAttribute('data-hydra-notificacoes', '');
         document.head.appendChild(link);
     }
@@ -214,7 +214,6 @@
                         <svg class="hydra-notif-config-seta" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                     </a>
-                    <a href="controle-estoque.html" class="hydra-notif-link">Abrir o Estoque</a>
                 </footer>
             </aside>`;
         raiz.appendChild(overlay);

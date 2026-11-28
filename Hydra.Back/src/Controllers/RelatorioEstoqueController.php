@@ -37,6 +37,7 @@ final class RelatorioEstoqueController
     private const LIMITE_PRODUTOS = 1000;
     private const MAX_BUSCA = 100;
     private const MAX_CATEGORIA = 60;
+    private const MAX_SUGESTOES = 8;
 
     public function __construct()
     {
@@ -124,6 +125,33 @@ final class RelatorioEstoqueController
                 return $lote;
             }, $vencendo),
         ]);
+    }
+
+    /**
+     * GET /api/relatorios/estoque-produtos/sugestoes?busca=...&categoria=...
+     * Produtos que combinam com o que está sendo digitado no campo
+     * "Produto" da tela, para a lista de sugestões. Mesma permissão do
+     * relatório: /api/produtos exige "estoque.consultar", que um cargo só
+     * de Relatórios pode não ter.
+     */
+    public function sugestoes(): void
+    {
+        $usuario = Auth::requirePermissionNaFilial('relatorios.visualizar');
+        $filtros = $this->filtros();
+        if ($filtros === null) {
+            return;
+        }
+        if ($filtros['busca'] === '') {
+            Response::json(['sugestoes' => []]);
+            return;
+        }
+        $repositorio = new RelatorioEstoqueRepository(
+            (int) $usuario['id_loja'],
+            (int) $usuario['id_filial'],
+            $filtros['busca'],
+            $filtros['categoria']
+        );
+        Response::json(['sugestoes' => $repositorio->sugestoes(self::MAX_SUGESTOES)]);
     }
 
     /** @return array{busca:string,categoria:string,dias_validade:int,tipo:string,pagina:int}|null null quando já respondeu com erro */

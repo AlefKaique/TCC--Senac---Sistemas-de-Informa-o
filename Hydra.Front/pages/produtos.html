@@ -148,7 +148,8 @@
                             </div>
                         </div>
 
-                        <div class="hydro-form-row">
+                        <!-- Só aparece com categoria de hortifrúti (produtos.js, atualizarCampoHortifruti). -->
+                        <div class="hydro-form-row" id="hydroProdCodeRow" hidden>
                             <div class="hydro-form-group">
                                 <label for="hydroProdCode">Código próprio de hortifrúti <span class="hydro-optional">(opcional)</span></label>
                                 <input type="number" id="hydroProdCode" name="codigo" min="500" max="599" step="1"
@@ -219,7 +220,6 @@
                                         <option value="l">Litro (l)</option>
                                         <option value="ml">Mililitro (ml)</option>
                                         <option value="cx">Caixa (cx)</option>
-                                        <option value="pct">Pacote (pct)</option>
                                     </select>
                                 </div>
                                 <div class="hydro-form-group" id="hydroProdBoxUnitGroup" hidden>
@@ -230,7 +230,6 @@
                                         <option value="g">Grama (g)</option>
                                         <option value="l">Litro (l)</option>
                                         <option value="ml">Mililitro (ml)</option>
-                                        <option value="pct">Pacote (pct)</option>
                                     </select>
                                     <span class="hydro-field-hint">"Caixa" não é gravada como unidade do produto — ele será cadastrado na unidade escolhida aqui.</span>
                                 </div>
@@ -296,13 +295,13 @@
     <script src="../js/hydro-store.js"></script>
     <script src="../js/api.js?v=2026112820"></script>
     <script src="../js/menu-submenu.js?v=2026112605"></script>
-    <script src="../js/notificacoes.js?v=2026112830"></script>
+    <script src="../js/notificacoes.js?v=2026112840"></script>
     <script src="../js/trocar-filial.js?v=20261126"></script>
     <script src="../js/privacidade-menu.js"></script>
     <script src="../js/public-demo.js?v=2026112820"></script>
     <script src="../js/font-size.js"></script>
     <script src="../js/barcode-scanner.js"></script>
-    <script src="../js/produtos.js?v=2026112810"></script>
+    <script src="../js/produtos.js?v=2026112850"></script>
 </body>
 
 </html>
