@@ -39,7 +39,7 @@
     if (scriptAtual && scriptAtual.src && !document.querySelector('link[data-hydra-notificacoes]')) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = new URL('../css/notificacoes.css?v=2026112820', scriptAtual.src).href;
+        link.href = new URL('../css/notificacoes.css?v=2026112830', scriptAtual.src).href;
         link.setAttribute('data-hydra-notificacoes', '');
         document.head.appendChild(link);
     }
@@ -51,6 +51,7 @@
     let focoAnterior = null;
     let pedido = 0;         // só a resposta do último carregamento vale
     let usuarioId = null;   // dono das preferências guardadas no navegador
+    let podeConfigurarAlertas = false; // mostra "Configurar alertas" no painel
     let pop = null;         // elementos do pop-up, criados na primeira vez
     let timerPop = null;
     let verificando = false;
@@ -202,10 +203,31 @@
                             <span>Mostra um aviso no canto da tela quando surgir um alerta novo.</span>
                         </span>
                     </label>
+                    <a href="configuracoes-loja.html#alertas" class="hydra-notif-config" id="hydraNotifConfig" hidden>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span class="hydra-notif-config-texto">
+                            <strong>Configurar alertas</strong>
+                            <span>Receber por WhatsApp ou e-mail e escolher o que acompanhar</span>
+                        </span>
+                        <svg class="hydra-notif-config-seta" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
                     <a href="controle-estoque.html" class="hydra-notif-link">Abrir o Estoque</a>
                 </footer>
             </aside>`;
         raiz.appendChild(overlay);
+
+        /* "Configurar alertas" (WhatsApp, e-mail e o que acompanhar) ficava
+           num botão no topo do Relatório. Agora mora aqui, em todas as telas,
+           e só para quem pode abrir aquele cartão em Dados da Loja
+           ("loja.configurar"); antes o botão aparecia também para quem só
+           tinha Relatórios e caía numa tela sem o cartão. */
+        const config = overlay.querySelector('#hydraNotifConfig');
+        config.hidden = !podeConfigurarAlertas;
+        // Já em Dados da Loja o link só rola até o cartão: fecha o painel.
+        config.addEventListener('click', fechar);
 
         const interruptor = overlay.querySelector('#hydraNotifPopup');
         interruptor.checked = popupLigado();
@@ -556,6 +578,9 @@
         try {
             const { usuario } = await window.hydraSessao();
             usuarioId = usuario && usuario.id_usuario != null ? usuario.id_usuario : null;
+            podeConfigurarAlertas = Boolean(usuario && window.hydraPode && window.hydraPode(usuario, ['loja.configurar']));
+            const config = el && el.overlay.querySelector('#hydraNotifConfig');
+            if (config) config.hidden = !podeConfigurarAlertas;
         } catch (e) {
             usuarioId = null;
         }

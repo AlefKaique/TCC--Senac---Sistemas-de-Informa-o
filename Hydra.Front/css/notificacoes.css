@@ -250,6 +250,48 @@
 .hydra-notif-link:hover,
 .hydra-notif-link:focus-visible { text-decoration: underline; }
 
+/* "Configurar alertas": leva ao cartão de alertas em Dados da Loja. */
+.hydra-notif-config {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border, #e7e9f2);
+    border-radius: 12px;
+    background: var(--card, #fff);
+    color: var(--navy-active, #152e6d);
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.hydra-notif-config[hidden] { display: none; }
+.hydra-notif-config:hover {
+    background: var(--surface-hover, #f6f7fb);
+    border-color: var(--muted-soft, #93a0c9);
+}
+.hydra-notif-config:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--navy-active, #152e6d) 35%, transparent);
+    outline-offset: 2px;
+}
+.hydra-notif-config > svg { flex-shrink: 0; }
+.hydra-notif-config-texto {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.hydra-notif-config-texto strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink, #16213e);
+}
+.hydra-notif-config-texto span {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted, #697184);
+}
+.hydra-notif-config-seta { color: var(--muted, #697184); }
+
 /* ============ Pop-up de alerta novo (js/notificacoes.js) ============
    Canto superior direito, logo abaixo do sino de onde ele "sai". Fica
    acima do conteúdo e da barra do topo (z-index 40), mas ABAIXO dos modais

@@ -329,7 +329,7 @@ body {
     display: flex;
     align-items: center;
     gap: 12px;
-    /* Com "Configurar alertas" + sino + filial + avatar a fila passava de
+    /* Com sino + filial + avatar (e, antes, "Configurar alertas") a fila passava de
        360px e estourava no celular; agora quebra para a linha de baixo. */
     flex-wrap: wrap;
 }
@@ -1178,10 +1178,6 @@ a.hydro-expiring-row:hover {
 
 /* .hydro-btn define display, que venceria o [hidden] padrão do navegador. */
 .hydro-period-range [hidden] {
-    display: none;
-}
-
-#hydroAlertasSettingsLink[hidden] {
     display: none;
 }
 

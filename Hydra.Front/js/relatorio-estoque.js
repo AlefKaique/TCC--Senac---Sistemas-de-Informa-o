@@ -791,8 +791,8 @@
         window.hydraAplicarMenuPorPermissao(usuario);
         const nome = $('hydroUserName');
         if (nome) nome.textContent = (usuario.nome || '').split(' ')[0];
-        const linkAlertas = $('hydroAlertasSettingsLink');
-        if (linkAlertas && window.hydraPode(usuario, ['relatorios.visualizar'])) linkAlertas.hidden = false;
+        // "Configurar alertas" saiu do topo desta tela: agora fica no painel
+        // do sino (notificacoes.js), em todas as telas.
         if (!window.hydraGuardaDeTela(usuario, ['relatorios.visualizar'])) return;
 
         state.usuario = usuario;
