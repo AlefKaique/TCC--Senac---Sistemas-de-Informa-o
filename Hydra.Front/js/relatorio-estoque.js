@@ -39,7 +39,6 @@
         de: $('reDe'),
         ate: $('reAte'),
         busca: $('reBusca'),
-        sugestoes: $('reSugestoes'),
         categoria: $('reCategoria'),
         pdf: $('rePdf'),
         info: $('reInfo'),
@@ -657,12 +656,11 @@
 
     /* ================= Busca: sugestões enquanto digita =================
        Lista de produtos que combinam com o texto, logo abaixo do campo
-       (GET /api/relatorios/estoque-produtos/sugestoes, mesma permissão do
-       relatório). Escolher uma aplica a busca na hora; seta para cima e
-       para baixo percorrem a lista, Enter escolhe e Esc fecha. */
+       (js/sugestoes-busca.js, o mesmo componente do Estoque e do Caixa).
+       As sugestões vêm de GET /api/relatorios/estoque-produtos/sugestoes,
+       com a mesma permissão do relatório. Escolher uma aplica a busca na hora. */
 
     let buscaTimer = null;
-    const sugestoes = { lista: [], ativa: -1, pedido: 0, timer: null };
 
     function aplicarBusca(texto) {
         clearTimeout(buscaTimer);
@@ -673,104 +671,27 @@
         carregar();
     }
 
-    async function buscarSugestoes() {
-        const termo = dom.busca.value.trim();
-        const pedido = ++sugestoes.pedido;
-        if (!termo || state.visitante || !state.pronto) {
-            fecharSugestoes();
-            return;
-        }
-        try {
-            const params = new URLSearchParams({ busca: termo });
-            if (state.categoria) params.set('categoria', state.categoria);
-            const resposta = await window.hydraApi(`/relatorios/estoque-produtos/sugestoes?${params}`);
-            // Só vale a resposta do último pedido, e só se o campo ainda está em foco.
-            if (pedido !== sugestoes.pedido || document.activeElement !== dom.busca) return;
-            sugestoes.lista = resposta.sugestoes || [];
-            sugestoes.ativa = -1;
-            renderizarSugestoes(termo);
-        } catch (erro) {
-            if (pedido === sugestoes.pedido) fecharSugestoes();
-        }
-    }
-
-    /** Nome com o trecho digitado em destaque (texto escapado antes). */
-    function nomeComDestaque(nome, termo) {
-        const posicao = nome.toLocaleLowerCase('pt-BR').indexOf(termo.toLocaleLowerCase('pt-BR'));
-        if (posicao < 0) return escapeHtml(nome);
-        return escapeHtml(nome.slice(0, posicao))
-            + `<mark>${escapeHtml(nome.slice(posicao, posicao + termo.length))}</mark>`
-            + escapeHtml(nome.slice(posicao + termo.length));
-    }
-
-    function renderizarSugestoes(termo) {
-        if (!sugestoes.lista.length) {
-            dom.sugestoes.innerHTML = '<li class="re-sugestao-vazia" role="option" aria-disabled="true">Nenhum produto encontrado com esse nome</li>';
-        } else {
-            dom.sugestoes.innerHTML = sugestoes.lista.map((item, indice) => {
-                const detalhes = [item.categoria, item.codigo_barras].filter(Boolean).map(escapeHtml).join(' · ');
-                return `<li class="re-sugestao" role="option" id="reSugestao-${indice}" data-indice="${indice}" aria-selected="false">`
-                    + `<span class="re-sugestao-nome">${nomeComDestaque(item.nome, termo)}</span>`
-                    + `<span class="re-sugestao-detalhe">${detalhes}${item.inativo ? ' <span class="re-sugestao-inativo">inativo</span>' : ''}</span>`
-                    + '</li>';
-            }).join('');
-        }
-        dom.sugestoes.hidden = false;
-        dom.busca.setAttribute('aria-expanded', 'true');
-        dom.busca.removeAttribute('aria-activedescendant');
-    }
-
-    function fecharSugestoes() {
-        dom.sugestoes.hidden = true;
-        dom.sugestoes.innerHTML = '';
-        sugestoes.lista = [];
-        sugestoes.ativa = -1;
-        dom.busca.setAttribute('aria-expanded', 'false');
-        dom.busca.removeAttribute('aria-activedescendant');
-    }
-
-    function marcarSugestao(indice) {
-        sugestoes.ativa = indice;
-        dom.sugestoes.querySelectorAll('.re-sugestao').forEach((li, i) => {
-            const ativa = i === indice;
-            li.classList.toggle('re-ativa', ativa);
-            li.setAttribute('aria-selected', String(ativa));
-            if (ativa) li.scrollIntoView({ block: 'nearest' });
+    function ligarSugestoes() {
+        if (!window.hydraSugestoesBusca) return;
+        window.hydraSugestoesBusca(dom.busca, {
+            espera: 180,
+            vazio: 'Nenhum produto encontrado com esse nome',
+            async buscar(termo) {
+                if (state.visitante || !state.pronto) return [];
+                const params = new URLSearchParams({ busca: termo });
+                if (state.categoria) params.set('categoria', state.categoria);
+                const resposta = await window.hydraApi(`/relatorios/estoque-produtos/sugestoes?${params}`);
+                return (resposta.sugestoes || []).map((item) => ({
+                    titulo: item.nome,
+                    detalhe: [item.categoria, item.codigo_barras].filter(Boolean).join(' · '),
+                    selo: item.inativo ? 'inativo' : '',
+                }));
+            },
+            aoEscolher(item) {
+                dom.busca.value = item.titulo;
+                aplicarBusca(item.titulo);
+            },
         });
-        if (indice >= 0) dom.busca.setAttribute('aria-activedescendant', `reSugestao-${indice}`);
-        else dom.busca.removeAttribute('aria-activedescendant');
-    }
-
-    function escolherSugestao(indice) {
-        const item = sugestoes.lista[indice];
-        if (!item) return;
-        dom.busca.value = item.nome;
-        fecharSugestoes();
-        sugestoes.pedido += 1; // descarta sugestões que ainda estavam a caminho
-        clearTimeout(sugestoes.timer);
-        aplicarBusca(item.nome);
-    }
-
-    function teclaNaBusca(evento) {
-        const aberta = !dom.sugestoes.hidden && sugestoes.lista.length > 0;
-        if (evento.key === 'ArrowDown' && aberta) {
-            evento.preventDefault();
-            marcarSugestao((sugestoes.ativa + 1) % sugestoes.lista.length);
-        } else if (evento.key === 'ArrowUp' && aberta) {
-            evento.preventDefault();
-            marcarSugestao(sugestoes.ativa <= 0 ? sugestoes.lista.length - 1 : sugestoes.ativa - 1);
-        } else if (evento.key === 'Enter') {
-            evento.preventDefault();
-            if (aberta && sugestoes.ativa >= 0) {
-                escolherSugestao(sugestoes.ativa);
-            } else {
-                fecharSugestoes();
-                aplicarBusca(dom.busca.value); // Enter sem escolher: busca o que foi digitado
-            }
-        } else if (evento.key === 'Escape' && !dom.sugestoes.hidden) {
-            evento.preventDefault();
-            fecharSugestoes();
-        }
     }
 
     function ligarEventos() {
@@ -792,19 +713,14 @@
         dom.busca.addEventListener('input', () => {
             clearTimeout(buscaTimer);
             buscaTimer = setTimeout(() => aplicarBusca(dom.busca.value), 450);
-            // As sugestões respondem mais rápido que o relatório inteiro.
-            clearTimeout(sugestoes.timer);
-            sugestoes.timer = setTimeout(buscarSugestoes, 180);
         });
-        dom.busca.addEventListener('keydown', teclaNaBusca);
-        // Espera o clique numa sugestão terminar antes de fechar a lista.
-        dom.busca.addEventListener('blur', () => setTimeout(fecharSugestoes, 120));
-        dom.sugestoes.addEventListener('mousedown', (evento) => {
-            const opcao = evento.target.closest('[data-indice]');
-            if (!opcao) return;
-            evento.preventDefault(); // não tira o foco do campo
-            escolherSugestao(Number(opcao.dataset.indice));
+        // Enter sem escolher sugestão: busca o que foi digitado, na hora.
+        dom.busca.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Enter') return;
+            evento.preventDefault();
+            aplicarBusca(dom.busca.value);
         });
+        ligarSugestoes();
 
         dom.categoria.addEventListener('change', () => {
             state.categoria = dom.categoria.value;

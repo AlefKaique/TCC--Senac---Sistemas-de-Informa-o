@@ -1,0 +1,89 @@
+/* ============ Sugestões de produto nos campos de busca ============
+   (js/sugestoes-busca.js) — Estoque, Caixa e Relatório. As cores usam as
+   variáveis de cada tela, com reserva, e seguem o tema escuro. */
+
+.hydra-sugestoes {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 35;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border: 1px solid var(--border, #e7e9f2);
+    border-radius: 12px;
+    background: var(--card, #fff);
+    box-shadow: 0 14px 32px -10px rgba(15, 23, 42, .28);
+    text-align: left;
+}
+
+.hydra-sugestoes[hidden] {
+    display: none;
+}
+
+.hydra-sugestao {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.hydra-sugestao:hover,
+.hydra-sugestao.is-ativa {
+    background: var(--surface-hover, #f6f7fb);
+}
+
+.hydra-sugestao.is-ativa {
+    box-shadow: inset 3px 0 0 var(--navy-active, #152e6d);
+}
+
+.hydra-sugestao.is-desabilitada {
+    cursor: not-allowed;
+    opacity: .6;
+}
+
+.hydra-sugestao.is-desabilitada:hover {
+    background: transparent;
+}
+
+.hydra-sugestao-titulo {
+    color: var(--ink, #16213e);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.hydra-sugestao-titulo mark {
+    padding: 0;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--amber, #b98523) 25%, transparent);
+    color: inherit;
+}
+
+.hydra-sugestao-detalhe {
+    color: var(--muted, #697184);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.hydra-sugestao-selo {
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--soft, #f1f3f9);
+    color: var(--muted, #697184);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.hydra-sugestao-vazia {
+    padding: 10px;
+    color: var(--muted, #697184);
+    font-size: 13.5px;
+}

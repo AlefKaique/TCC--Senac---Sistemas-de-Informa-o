@@ -39,6 +39,26 @@
     margin-bottom: 14px;
 }
 
+/* Ícone "X" do botão de fechar. Só existia em caixa.css: no Estoque e no
+   Cadastro de produto o ícone ficava sem desenho e aparecia como um
+   quadrado cinza, sem parecer um botão de fechar. Este arquivo é carregado
+   pelas três telas que têm o leitor. */
+.hydro-camera-header .hydro-ic-close {
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='M6 6l12 12'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='M6 6l12 12'/%3E%3C/svg%3E");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.hydro-camera-header .hydro-icon-btn {
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
 .hydro-camera-header h2 {
     margin: 0 0 5px;
     font-size: 19px;

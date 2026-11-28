@@ -10,7 +10,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/dashboard.css?v=2026112830">
-    <link rel="stylesheet" href="../css/relatorio-estoque.css?v=2026112840">
+    <link rel="stylesheet" href="../css/relatorio-estoque.css?v=2026112870">
+    <link rel="stylesheet" href="../css/sugestoes-busca.css?v=2026112870">
     <link rel="stylesheet" href="../css/menu-submenu.css?v=2026112606">
     <link rel="stylesheet" href="../css/public-demo.css?v=2026112810">
     <link rel="stylesheet" href="../css/font-size.css">
@@ -111,9 +112,7 @@
                                 <label for="reBusca">Produto</label>
                                 <div class="re-busca">
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-                                    <input type="search" id="reBusca" placeholder="Nome ou código de barras" autocomplete="off" maxlength="100"
-                                        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="reSugestoes">
-                                    <ul class="re-sugestoes" id="reSugestoes" role="listbox" aria-label="Produtos encontrados" hidden></ul>
+                                    <input type="search" id="reBusca" placeholder="Nome ou código de barras" autocomplete="off" maxlength="100">
                                 </div>
                             </div>
                             <div class="re-campo re-campo-categoria">
@@ -234,6 +233,7 @@
     </div>
 
     <script src="../js/api.js?v=2026112820"></script>
+    <script src="../js/sugestoes-busca.js?v=2026112870"></script>
     <script src="../js/menu-submenu.js?v=2026112605"></script>
     <script src="../js/notificacoes.js?v=2026112840"></script>
     <script src="../js/trocar-filial.js?v=20261126"></script>
@@ -244,7 +244,7 @@
     <script src="../js/vendor/jspdf.umd.min.js?v=4.2.1"></script>
     <script src="../js/vendor/jspdf.plugin.autotable.min.js?v=5.0.9"></script>
     <script src="../js/relatorio-estoque-pdf.js?v=2026112840"></script>
-    <script src="../js/relatorio-estoque.js?v=2026112840"></script>
+    <script src="../js/relatorio-estoque.js?v=2026112870"></script>
 </body>
 
 </html>

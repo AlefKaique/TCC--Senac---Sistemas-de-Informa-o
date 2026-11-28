@@ -429,7 +429,13 @@
     });
 
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !inventoryCameraModal.hidden) closeInventoryCamera();
+        if (event.key === 'Escape' && !inventoryCameraModal.hidden) {
+            closeInventoryCamera();
+            // A câmera abre por cima do "Editar produto": o Esc fecha só a
+            // câmera. Sem isto o mesmo Esc fechava também o formulário
+            // (listener registrado logo abaixo) e as edições se perdiam.
+            event.stopImmediatePropagation();
+        }
     });
 
     function startInventoryCamera(input) {
@@ -466,10 +472,12 @@
         });
     }
 
-    function openModal({ title, bodyHtml, footerHtml, onMount }) {
+    function openModal({ title, bodyHtml, footerHtml, onMount, largo }) {
         modalTitle.textContent = title;
         modalBody.innerHTML = bodyHtml;
         modalFooter.innerHTML = footerHtml;
+        // "largo": formulário com campos lado a lado (Editar produto).
+        modalOverlay.querySelector('.hydro-modal').classList.toggle('hydro-modal--largo', Boolean(largo));
         modalOverlay.classList.add('hydro-show');
         if (onMount) onMount();
     }
@@ -531,69 +539,82 @@
         const podeEditarPreco = usuarioPermissoes.includes('produtos.editar_preco');
         const priceFieldsHtml = podeEditarPreco
             ? `
-        <div class="hydro-form-group">
-          <label for="hydroEditCostPrice">Preço de custo (R$)</label>
-          <input type="number" id="hydroEditCostPrice" min="0" step="0.01" value="${p.costPrice || ''}">
-        </div>
-        <div class="hydro-form-group">
-          <label for="hydroEditSalePrice">Preço de venda (R$)</label>
-          <input type="number" id="hydroEditSalePrice" min="0" step="0.01" value="${p.price === null ? '' : p.price}">
-        </div>`
+        <fieldset class="hydro-edit-secao">
+          <legend>Preços</legend>
+          <div class="hydro-edit-linha">
+            <div class="hydro-form-group">
+              <label for="hydroEditCostPrice">Preço de custo <span class="hydro-edit-opcional">(opcional)</span></label>
+              <div class="hydro-edit-prefixo"><span>R$</span>
+                <input type="number" id="hydroEditCostPrice" min="0" step="0.01" placeholder="0,00" value="${p.costPrice || ''}">
+              </div>
+            </div>
+            <div class="hydro-form-group">
+              <label for="hydroEditSalePrice">Preço de venda</label>
+              <div class="hydro-edit-prefixo"><span>R$</span>
+                <input type="number" id="hydroEditSalePrice" min="0" step="0.01" placeholder="0,00" value="${p.price === null ? '' : p.price}">
+              </div>
+            </div>
+          </div>
+        </fieldset>`
             : '';
 
-        /* Alterar a quantidade por aqui gera uma movimentação de estoque
-           (RF12/RN11), que exige "estoque.lancar". Sem a permissão o campo
-           sai do formulário, em vez de aparecer e falhar com 403 ao salvar —
-           mesmo tratamento dado aos campos de preço acima. */
-        const podeLancar = usuarioPermissoes.includes('estoque.lancar');
-        const quantityFieldHtml = podeLancar
-            ? `
-        <div class="hydro-form-group">
-          <label for="hydroEditQuantity">Quantidade</label>
-          <input type="number" id="hydroEditQuantity" min="0" value="${p.quantity}">
-        </div>`
-            : '';
-
+        /* A quantidade e a descrição saíram deste formulário para evitar
+           erros. A quantidade só muda por "Entrada de Estoque" e "Saída de
+           Estoque", que registram o motivo de cada movimentação; aqui ela
+           aparece só para consulta. A descrição continua gravada no produto
+           e é reenviada sem mudança ao salvar (o back-end trata campo
+           ausente como vazio e a apagaria). */
         openModal({
             title: 'Editar produto',
+            largo: true,
             bodyHtml: `
-        <div class="hydro-form-group">
-          <label for="hydroEditName">Nome do produto</label>
-          <input type="text" id="hydroEditName" value="${escapeHtml(p.name)}">
-        </div>
-        <div class="hydro-form-group">
-          <label for="hydroEditDesc">Descrição</label>
-          <input type="text" id="hydroEditDesc" value="${escapeHtml(p.desc)}">
-        </div>
-        <div class="hydro-form-group">
-          <label for="hydroEditCategory">Categoria</label>
-          <input type="text" id="hydroEditCategory" list="hydroEditCategoryList" maxlength="60"
-                 autocomplete="off" value="${escapeHtml(p.category)}">
-          <datalist id="hydroEditCategoryList">
-            ${categories.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('')}
-          </datalist>
-        </div>${priceFieldsHtml}${quantityFieldHtml}
-        <div class="hydro-form-group">
-          <label for="hydroEditBarcode">Código de barras (opcional)</label>
-          <div class="hydro-barcode-input-row">
-            <input type="text" id="hydroEditBarcode" inputmode="numeric" minlength="8" maxlength="14"
-                   pattern="[0-9]{8,14}" autocomplete="off" placeholder="8 a 14 dígitos"
-                   value="${escapeHtml(p.barcode || '')}">
-            <button type="button" class="hydro-btn hydro-btn-outline hydro-btn-sm" id="hydroEditBarcodeCamera">
-              <i class="hydro-ic hydro-ic-camera" aria-hidden="true"></i> Ler com câmera
-            </button>
+        <fieldset class="hydro-edit-secao">
+          <legend>Produto</legend>
+          <div class="hydro-form-group">
+            <label for="hydroEditName">Nome do produto</label>
+            <input type="text" id="hydroEditName" value="${escapeHtml(p.name)}">
           </div>
-          <span class="hydro-field-hint">O campo pode ficar vazio. Se informado, use de 8 a 14 números.</span>
-        </div>
-        <div class="hydro-form-group">
-          <label for="hydroEditMin">Estoque mínimo</label>
-          <input type="number" id="hydroEditMin" min="0" value="${p.minStock}">
-        </div>
-        <div class="hydro-form-group">
-          <label for="hydroEditValidade">Data de validade</label>
-          <input type="date" id="hydroEditValidade" value="${p.validade || ''}"
-                 min="${p.validade && p.validade < todayIso() ? p.validade : todayIso()}">
-        </div>
+          <div class="hydro-form-group">
+            <label for="hydroEditCategory">Categoria</label>
+            <input type="text" id="hydroEditCategory" list="hydroEditCategoryList" maxlength="60"
+                   autocomplete="off" value="${escapeHtml(p.category)}">
+            <datalist id="hydroEditCategoryList">
+              ${categories.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('')}
+            </datalist>
+          </div>
+          <div class="hydro-form-group">
+            <label for="hydroEditBarcode">Código de barras <span class="hydro-edit-opcional">(opcional)</span></label>
+            <div class="hydro-barcode-input-row">
+              <input type="text" id="hydroEditBarcode" inputmode="numeric" minlength="8" maxlength="14"
+                     pattern="[0-9]{8,14}" autocomplete="off" placeholder="8 a 14 dígitos"
+                     value="${escapeHtml(p.barcode || '')}" aria-describedby="hydroEditBarcodeAjuda">
+              <button type="button" class="hydro-btn hydro-btn-outline hydro-btn-sm" id="hydroEditBarcodeCamera">
+                <i class="hydro-ic hydro-ic-camera" aria-hidden="true"></i> Ler com câmera
+              </button>
+            </div>
+            <span class="hydro-edit-ajuda" id="hydroEditBarcodeAjuda">Pode ficar vazio. Se informado, use de 8 a 14 números.</span>
+          </div>
+        </fieldset>${priceFieldsHtml}
+        <fieldset class="hydro-edit-secao">
+          <legend>Estoque</legend>
+          <p class="hydro-edit-estoque-atual">
+            <span>Estoque atual</span>
+            <strong>${escapeHtml(formatQuantity(p.quantity, p.unit))}</strong>
+          </p>
+          <p class="hydro-edit-ajuda">Para mudar a quantidade, use <strong>Entrada de Estoque</strong> ou <strong>Saída de Estoque</strong>: assim fica registrado o motivo.</p>
+          <div class="hydro-edit-linha">
+            <div class="hydro-form-group">
+              <label for="hydroEditMin">Estoque mínimo</label>
+              <input type="number" id="hydroEditMin" min="0" value="${p.minStock}" aria-describedby="hydroEditMinAjuda">
+              <span class="hydro-edit-ajuda" id="hydroEditMinAjuda">Use 0 para não receber alerta.</span>
+            </div>
+            <div class="hydro-form-group">
+              <label for="hydroEditValidade">Data de validade <span class="hydro-edit-opcional">(opcional)</span></label>
+              <input type="date" id="hydroEditValidade" value="${p.validade || ''}"
+                     min="${p.validade && p.validade < todayIso() ? p.validade : todayIso()}">
+            </div>
+          </div>
+        </fieldset>
       `,
             footerHtml: `
         <button class="hydro-btn hydro-btn-outline hydro-btn-sm" id="hydroModalCancelBtn">Cancelar</button>
@@ -611,15 +632,7 @@
         });
         document.getElementById('hydroModalSaveBtn').addEventListener('click', async () => {
             const name = document.getElementById('hydroEditName').value.trim();
-            const desc = document.getElementById('hydroEditDesc').value.trim();
             const category = normalizeCategory(document.getElementById('hydroEditCategory').value, categories);
-            // Só existe no formulário para quem tem estoque.lancar: mudar a
-            // quantidade aqui vira uma movimentação de estoque (ver abaixo).
-            // Sem o campo, reenvia o saldo atual, que gera delta zero.
-            const quantityInput = document.getElementById('hydroEditQuantity');
-            const quantity = quantityInput
-                ? Math.max(0, Number(quantityInput.value) || 0)
-                : p.quantity;
             const minStockRaw = document.getElementById('hydroEditMin').value.trim();
             const minStock = Math.max(0, Number(minStockRaw) || 0);
             const validade = document.getElementById('hydroEditValidade').value || null;
@@ -673,15 +686,12 @@
                 const saveBtn = document.getElementById('hydroModalSaveBtn');
                 saveBtn.disabled = true;
                 try {
-                    /* Uma chamada só. O back-end grava os campos e, se a
-                       quantidade mudou, a movimentação de ajuste (RF12) na
-                       MESMA transação. Antes eram duas chamadas: a
-                       movimentação passava, o PUT falhava, e o estoque mudava
-                       apesar da mensagem de erro (QA 009). */
-                    const delta = Math.round((quantity - p.quantity) * 1000) / 1000;
+                    /* Sem "quantidade" no corpo: a edição não mexe no saldo
+                       (ele só muda por Entrada/Saída de Estoque). A descrição
+                       vai com o valor atual, para o back-end não apagá-la. */
                     const body = {
                         nome: name,
-                        descricao: desc,
+                        descricao: p.desc,
                         categoria: category,
                         codigo_barras: barcode || null,
                         preco_custo: costPrice || null,
@@ -695,9 +705,6 @@
                         validade,
                         status: p.status || 'ativo',
                     };
-                    // Sem mudança, nem envia: quem não tem estoque.lancar
-                    // continua podendo editar o resto.
-                    if (delta !== 0) body.quantidade = quantity;
                     limparErrosDeCampo();
                     const { produto } = await window.hydraApi(`/produtos/${p.id}`, {
                         method: 'PUT',
@@ -716,10 +723,8 @@
             }
 
             p.name = name;
-            p.desc = desc;
             p.category = category;
             p.barcode = barcode;
-            p.quantity = quantity;
             p.minStock = minStock;
             p.validade = validade;
             if (salePriceInput) {
@@ -914,6 +919,26 @@
         renderTable();
     });
 
+    /* Sugestões de produto enquanto digita (js/sugestoes-busca.js). A
+       tabela já filtra a cada tecla; a lista mostra os produtos que
+       combinam, com categoria e saldo, e escolher um deixa a tabela só
+       com ele. Também acha pelo código de barras. */
+    if (window.hydraSugestoesBusca) {
+        window.hydraSugestoesBusca(searchInputEl, {
+            buscar: (termo) => window.hydraSugestoesBusca
+                .filtrar(products, termo, { nome: (p) => p.name, codigos: (p) => [p.barcode] })
+                .map((p) => ({
+                    titulo: p.name,
+                    detalhe: `${p.category ? `${p.category} · ` : ''}${formatQuantity(p.quantity, p.unit)} em estoque`,
+                    selo: p.status === 'inativo' ? 'inativo' : '',
+                })),
+            aoEscolher(item) {
+                searchInputEl.value = item.titulo;
+                searchInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            },
+        });
+    }
+
     /* O Relatório manda o termo pela URL (?busca=) ao clicar em "Ver produto"
        nos alertas de estoque e validade — aqui a tela já abre filtrada. */
     const buscaDaUrl = new URLSearchParams(window.location.search).get('busca');
@@ -971,7 +996,7 @@
         nome: 'hydroEditName',
         categoria: 'hydroEditCategory',
         preco_venda: 'hydroEditSalePrice',
-        quantidade: 'hydroEditQuantity',
+        codigo_barras: 'hydroEditBarcode',
         estoque_minimo: 'hydroEditMin',
         validade: 'hydroEditValidade',
     };
@@ -995,7 +1020,10 @@
         msg.style.cssText = 'display:block;color:#d93636;margin-top:4px;font-size:12px;';
         msg.textContent = mensagem;
         input.setAttribute('aria-describedby', msg.id);
-        input.insertAdjacentElement('afterend', msg);
+        // Campo com "R$" ou com o botão da câmera ao lado: a mensagem vai
+        // abaixo da linha inteira, não espremida ao lado do campo.
+        const linha = input.closest('.hydro-edit-prefixo, .hydro-barcode-input-row') || input;
+        linha.insertAdjacentElement('afterend', msg);
         input.focus();
     }
 

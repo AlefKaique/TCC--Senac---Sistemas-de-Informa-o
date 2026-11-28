@@ -495,6 +495,45 @@
         renderCatalog();
     });
 
+    /* Sugestões de produto enquanto digita (js/sugestoes-busca.js). Escolher
+       uma faz o mesmo que clicar no cartão da vitrine (adiciona ao pedido ou
+       abre a pesagem) e limpa o campo para o próximo item. Só números longos
+       (código de barras lido pela câmera ou pelo leitor USB) não abrem a
+       lista: o Enter deles continua indo direto para a busca do Caixa. */
+    if (window.hydraSugestoesBusca) {
+        window.hydraSugestoesBusca(searchInput, {
+            espera: 120,
+            buscar(termo) {
+                if (/^\d{8,}$/.test(termo)) return null;
+                return window.hydraSugestoesBusca
+                    .filtrar(getCatalog(), termo, { nome: (p) => p.name, codigos: (p) => [p.code, p.barcode] })
+                    .map((p) => {
+                        const semEstoque = p.quantity <= 0;
+                        const semPreco = p.price == null;
+                        const partes = [];
+                        if (p.code) partes.push(`Cód. ${p.code}`);
+                        if (!semPreco) partes.push(`${money(p.price)}${isWeightUnit(p.unit) ? `/${p.unit}` : ''}`);
+                        partes.push(`${formatStock(p.quantity, p.unit)} em estoque`);
+                        return {
+                            titulo: p.name,
+                            detalhe: partes.join(' · '),
+                            selo: semEstoque ? 'sem estoque' : (semPreco ? 'sem preço' : ''),
+                            desabilitado: semEstoque || semPreco,
+                            dado: p,
+                        };
+                    });
+            },
+            aoEscolher(item) {
+                searchInput.value = '';
+                catalogState.search = '';
+                renderCatalog();
+                selectProduct(item.dado.id);
+                // Produto por peso abre a janela de pesagem: o foco fica nela.
+                if (!isWeightUnit(item.dado.unit)) searchInput.focus();
+            },
+        });
+    }
+
     function lookupProductByBarcode(codigoBarras) {
         window.hydraApi(`/produtos/codigo-barras/${encodeURIComponent(codigoBarras)}`)
             .then(({ produto }) => {
