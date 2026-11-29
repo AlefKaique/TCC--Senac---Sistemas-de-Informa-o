@@ -421,36 +421,14 @@
     </section>
 
     <!-- ===== PLANS ===== -->
-    <!-- Preços dos planos pagos: o seletor Mensal/Anual (script.js) calcula a
-         partir destes dois números os valores por mês e por ano e a economia
-         do anual (12 × Flex − Premium). Se o preço mudar, altere os dois
-         números e também os textos dos cartões abaixo, que são a visão
-         "Mensal" já pronta (a página abre nela e é o que aparece sem
-         JavaScript). -->
-    <section class="plans" id="planos" aria-labelledby="planos-titulo" data-preco-flex="100"
-      data-preco-premium="1000">
+    <!-- Se o preço dos planos mudar, altere os textos dos cartões abaixo
+         (valor, nota e a economia do anual: 12 × Flex − Premium). -->
+    <section class="plans" id="planos" aria-labelledby="planos-titulo">
       <div class="container">
         <div class="secao-cabecalho">
           <span class="rotulo">Planos</span>
           <h2 class="section-title" id="planos-titulo">Plano de Assinaturas<br>Sistema Hydra</h2>
           <p class="section-subtitle">Sem taxas ocultas. Cancele quando quiser</p>
-        </div>
-
-        <div class="plans__periodo" id="planos-periodo" hidden>
-          <fieldset class="plans-periodo">
-            <legend class="sr-only">Ver os preços por mês ou por ano</legend>
-            <label class="plans-periodo__opcao">
-              <input type="radio" name="planos-periodo" value="mensal" checked>
-              <span>Mensal</span>
-            </label>
-            <label class="plans-periodo__opcao">
-              <input type="radio" name="planos-periodo" value="anual">
-              <span>Anual</span>
-              <span class="plans-periodo__economia" data-economia><span
-                  class="plans-periodo__verbo">Economize </span><span data-economia-valor>R$ 200</span></span>
-            </label>
-          </fieldset>
-          <p class="plans-periodo__resumo" id="planos-resumo" aria-live="polite"></p>
         </div>
 
         <div class="plans__grid">
@@ -506,8 +484,7 @@
               <span class="plan-card__times">/mês</span>
             </div>
             <span class="plan-card__note">Pagamento anual de R$ 1.000,00</span>
-            <span class="plan-card__economia" data-economia>Economize <span data-economia-valor>R$ 200</span> por
-              ano</span>
+            <span class="plan-card__economia">Economize R$ 200 por ano</span>
             <ul class="plan-card__list">
               <li>Todas as funcionalidades do plano mensal</li>
               <li>Cadastro de até 20 funcionários</li>

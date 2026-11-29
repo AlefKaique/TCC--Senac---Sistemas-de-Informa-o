@@ -918,97 +918,6 @@ img{ max-width:100%; display:block; }
 /* ============ PLANS ============ */
 .plans{ padding: 0 0 100px; }
 
-/* Seletor Mensal / Anual acima dos planos (script.js). São dois botões de
-   rádio com cara de pílula: setas do teclado trocam a opção. */
-.plans__periodo{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:12px;
-  margin: -20px 0 44px;
-  text-align:center;
-}
-.plans__periodo[hidden]{ display:none; }
-.plans-periodo{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  max-width:100%;
-  padding:5px;
-  border: 1px solid var(--gray-300);
-  border-radius:999px;
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-}
-.plans-periodo__opcao{
-  position:relative;
-  display:inline-flex;
-  align-items:center;
-  gap:10px;
-  min-height:44px;
-  padding: 8px 22px;
-  border-radius:999px;
-  color: var(--navy);
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight:600;
-  cursor:pointer;
-  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
-}
-/* O rádio fica invisível por cima da pílula inteira: o clique em qualquer
-   ponto dela marca a opção, e o foco do teclado continua nele. */
-.plans-periodo__opcao input{
-  position:absolute;
-  inset:0;
-  width:100%; height:100%;
-  margin:0;
-  opacity:0;
-  cursor:pointer;
-}
-.plans-periodo__opcao:hover{ background: var(--navy-soft); }
-.plans-periodo__opcao:has(input:checked){
-  background: var(--navy-fill);
-  color: var(--on-navy);
-  box-shadow: 0 6px 16px rgba(27,42,99,.25);
-}
-.plans-periodo__opcao:has(input:focus-visible){
-  outline: 2px solid var(--orange);
-  outline-offset: 2px;
-}
-.plans-periodo__economia{
-  padding: 3px 10px;
-  border-radius:999px;
-  background: var(--orange-soft);
-  color: var(--orange-ink);
-  font-size: 0.74rem;
-  font-weight:700;
-  white-space:nowrap;
-}
-.plans-periodo__opcao:has(input:checked) .plans-periodo__economia{
-  background: var(--orange);
-  color: #131F4D;
-}
-.plans-periodo__economia[hidden]{ display:none; }
-/* Celular estreito: o selo vira "−R$ 200". "Economize" continua lá para o
-   leitor de tela, só fora da vista; o "−" é decorativo. */
-@container pagina (max-width:400px){
-  .plans-periodo__verbo{
-    position:absolute;
-    width:1px; height:1px;
-    overflow:hidden;
-    clip:rect(0,0,0,0);
-    white-space:nowrap;
-  }
-  .plans-periodo__economia::before{ content:"−" / ""; }
-}
-.plans-periodo__resumo{
-  max-width: 600px;
-  min-height: 1.5em;
-  text-wrap: balance;
-  color: var(--gray-600);
-  font-size: 0.92rem;
-}
-
 /* Etiqueta de economia no cartão do Premium. */
 .plan-card__economia{
   align-self:flex-start;
@@ -2319,11 +2228,6 @@ img{ max-width:100%; display:block; }
 
 .plan-card{
     padding:30px 22px 24px;
-}
-
-.plans-periodo__opcao{
-    padding:8px 14px;
-    gap:6px;
 }
 
 .plan-card__value{
