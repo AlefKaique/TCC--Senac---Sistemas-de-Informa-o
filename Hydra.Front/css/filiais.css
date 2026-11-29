@@ -181,3 +181,8 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Marca de campo obrigatório (CNPJ e telefone da filial). */
+.hydro-stock .hydro-obrigatorio {
+    color: var(--red, #e24c5c);
+}

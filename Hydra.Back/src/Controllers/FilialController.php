@@ -121,7 +121,7 @@ final class FilialController
         }
         $validado = $this->validar($dados, $admin['id_loja'], null);
         if (isset($validado['erro'])) {
-            Response::json(['erro' => $validado['erro']], $validado['status']);
+            Response::json(['erro' => $validado['erro'], 'campo' => $validado['campo'] ?? null], $validado['status']);
             return;
         }
         $campos = $validado['campos'];
@@ -185,7 +185,7 @@ final class FilialController
 
         $validado = $this->validar(Request::json(), $admin['id_loja'], $id);
         if (isset($validado['erro'])) {
-            Response::json(['erro' => $validado['erro']], $validado['status']);
+            Response::json(['erro' => $validado['erro'], 'campo' => $validado['campo'] ?? null], $validado['status']);
             return;
         }
         $campos = $validado['campos'];
@@ -250,12 +250,19 @@ final class FilialController
             $opcionais[$campo] = $valor !== '' ? $valor : null;
         }
 
-        if ($opcionais['telefone'] !== null) {
-            if (!Validacao::soMascaraNumerica($opcionais['telefone']) || !Validacao::telefoneValido($opcionais['telefone'])) {
-                return ['erro' => 'Telefone inválido. Use DDD + número, ex.: (11) 99999-8888.', 'status' => 422];
-            }
-            $opcionais['telefone'] = Validacao::soDigitos($opcionais['telefone']);
+        // CNPJ e telefone são obrigatórios na filial (o CNPJ é conferido
+        // mais abaixo, depois do nome).
+        if ($opcionais['telefone'] === null) {
+            return ['erro' => 'Informe o telefone da filial.', 'campo' => 'telefone', 'status' => 422];
         }
+        if (!Validacao::soMascaraNumerica($opcionais['telefone'])) {
+            return ['erro' => 'Telefone inválido. Use só números, ex.: (11) 99999-8888.', 'campo' => 'telefone', 'status' => 422];
+        }
+        $erroTelefone = Validacao::erroTelefone($opcionais['telefone']);
+        if ($erroTelefone !== null) {
+            return ['erro' => $erroTelefone, 'campo' => 'telefone', 'status' => 422];
+        }
+        $opcionais['telefone'] = Validacao::soDigitos($opcionais['telefone']);
         if ($opcionais['cep'] !== null) {
             if (!Validacao::soMascaraNumerica($opcionais['cep']) || !Validacao::cepValido($opcionais['cep'])) {
                 return ['erro' => 'CEP inválido. Use 8 números, ex.: 01310-100.', 'status' => 422];
@@ -279,6 +286,9 @@ final class FilialController
             return ['erro' => 'Status inválido', 'status' => 422];
         }
 
+        if ($cnpj === '') {
+            return ['erro' => 'Informe o CNPJ da filial.', 'campo' => 'cnpj', 'status' => 422];
+        }
         // O CNPJ é gravado sempre no mesmo formato, para que a checagem de
         // duplicidade não seja driblada digitando com ou sem pontuação.
         if ($cnpj !== '') {
@@ -286,11 +296,11 @@ final class FilialController
             // Antes só contava 14 números: tirava as letras de um CNPJ
             // alfanumérico legítimo e aceitava números inventados.
             if (!Validacao::cnpjValido($cnpj)) {
-                return ['erro' => 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.', 'status' => 422];
+                return ['erro' => 'CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.', 'campo' => 'cnpj', 'status' => 422];
             }
             $cnpj = Validacao::formatarCnpj($cnpj);
             if ($this->filiais->cnpjEmUso($cnpj, $idFilial)) {
-                return ['erro' => 'Já existe uma filial com este CNPJ', 'status' => 409];
+                return ['erro' => 'Já existe uma filial com este CNPJ', 'campo' => 'cnpj', 'status' => 409];
             }
         }
 

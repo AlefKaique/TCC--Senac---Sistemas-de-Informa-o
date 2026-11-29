@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="../css/controle-estoque.css?v=2026112860">
     <link rel="stylesheet" href="../css/gerenciar-usuarios.css">
     <link rel="stylesheet" href="../css/configuracoes-loja.css?v=2026112810">
-    <link rel="stylesheet" href="../css/filiais.css?v=2026112820">
+    <link rel="stylesheet" href="../css/filiais.css?v=2026112890">
     <link rel="stylesheet" href="../css/menu-submenu.css?v=2026112606">
     <link rel="stylesheet" href="../css/public-demo.css?v=2026112810">
     <link rel="stylesheet" href="../css/font-size.css">
@@ -121,18 +121,18 @@
                     <section class="hydro-card">
                         <div class="hydro-card-header">
                             <h2>Dados cadastrais</h2>
-                            <p>CNPJ e telefone da filial. Em branco, a filial usa os dados da loja.</p>
+                            <p>CNPJ e telefone da filial (obrigatórios). O CNPJ é conferido na BrasilAPI.</p>
                         </div>
                         <div class="hydro-card-body hydro-settings-grid">
                             <div class="hydro-form-group">
-                                <label for="hydroFilialCnpj"><i class="hydro-ic hydro-ic-building"></i> CNPJ</label>
+                                <label for="hydroFilialCnpj"><i class="hydro-ic hydro-ic-building"></i> CNPJ <span class="hydro-obrigatorio" aria-hidden="true">*</span></label>
                                 <input type="text" id="hydroFilialCnpj" maxlength="18" inputmode="text"
-                                    placeholder="00.000.000/0000-00" aria-describedby="hydroFilialCnpjBrasilApiStatus">
+                                    placeholder="00.000.000/0000-00" aria-describedby="hydroFilialCnpjBrasilApiStatus" aria-required="true">
                                 <small class="hydro-cnpj-status" id="hydroFilialCnpjBrasilApiStatus" role="status" aria-live="polite"></small>
                             </div>
                             <div class="hydro-form-group">
-                                <label for="hydroFilialTelefone"><i class="hydro-ic hydro-ic-phone"></i> Telefone</label>
-                                <input type="text" id="hydroFilialTelefone" maxlength="15" inputmode="tel" placeholder="(00) 00000-0000">
+                                <label for="hydroFilialTelefone"><i class="hydro-ic hydro-ic-phone"></i> Telefone <span class="hydro-obrigatorio" aria-hidden="true">*</span></label>
+                                <input type="text" id="hydroFilialTelefone" maxlength="15" inputmode="tel" placeholder="(00) 00000-0000" aria-required="true">
                             </div>
                         </div>
                     </section>
@@ -251,7 +251,8 @@
     <script src="../js/public-demo.js?v=2026112820"></script>
     <script src="../js/font-size.js"></script>
     <script src="../js/cnpj-brasilapi.js"></script>
-    <script src="../js/cadastro-filial.js?v=2026112810"></script>
+    <script src="../js/telefone-br.js?v=2026112890"></script>
+    <script src="../js/cadastro-filial.js?v=2026112890"></script>
 </body>
 
 </html>

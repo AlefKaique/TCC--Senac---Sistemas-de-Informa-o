@@ -1523,9 +1523,12 @@
                     <td data-label="Pagamento">${escapeHtml(descreverPagamento(sale))}</td>
                     <td data-label="Total" class="hydro-item-total">${money(sale.total)}</td>
                     <td data-label="Ações">
-                        <button type="button" class="hydro-item-remove" data-view-sale="${sale.id}" aria-label="Ver detalhes da venda">
-                            <i class="hydro-ic hydro-ic-eye"></i>
-                        </button>
+                        <div class="hydro-history-actions">
+                            <button type="button" class="hydro-item-remove" data-view-sale="${sale.id}" aria-label="Ver detalhes do pedido #${sale.orderId}" title="Ver detalhes">
+                                <i class="hydro-ic hydro-ic-eye"></i>
+                            </button>
+                            ${podeCancelarDoHistorico(sale) ? `<button type="button" class="hydro-cancel-row-btn" data-cancel-from-history="${sale.id}" aria-label="Cancelar o pedido #${sale.orderId}" title="Cancelar este pedido">Cancelar</button>` : ''}
+                        </div>
                     </td>
                 </tr>`;
             })
@@ -1689,6 +1692,12 @@
     });
 
     historyBodyEl.addEventListener('click', (e) => {
+        const cancelar = e.target.closest('[data-cancel-from-history]');
+        if (cancelar) {
+            const venda = salesHistory.find((s) => s.id === cancelar.dataset.cancelFromHistory);
+            if (venda) pedirCancelamentoDoHistorico(venda);
+            return;
+        }
         const btn = e.target.closest('[data-view-sale]');
         if (!btn) return;
         const sale = salesHistory.find((s) => s.id === btn.dataset.viewSale);
@@ -1726,6 +1735,36 @@
     let authExpiraEm = 0;
     let authTimer = null;
     let saleToCancel = null;
+    const authDescEl = document.getElementById('hydroAuthDesc');
+    const AUTH_DESC_PADRAO = authDescEl ? authDescEl.textContent : '';
+    /* Cancelamento pedido pelo botão "Cancelar" de um pedido do Histórico:
+       a senha do gerente é pedida já dizendo QUAL pedido, e a autorização
+       vale só para ele (é encerrada quando a confirmação fecha). Antes só
+       havia a aba "Cancelar Venda", que pedia a senha sem dizer o pedido. */
+    let vendaAguardandoAutorizacao = null;
+    let cancelamentoAvulso = false;
+
+    function podeCancelarDoHistorico(sale) {
+        return usingRealApi && !sale.cancelled;
+    }
+
+    function autorizacaoValida() {
+        return authExpiraEm > Date.now();
+    }
+
+    function pedirCancelamentoDoHistorico(sale) {
+        cancelamentoAvulso = true;
+        if (autorizacaoValida()) {
+            openCancelConfirm(sale);
+            return;
+        }
+        vendaAguardandoAutorizacao = sale;
+        openAuthModal();
+        if (authDescEl && !authModalEl.hidden) {
+            authDescEl.textContent = `Para cancelar o pedido #${sale.orderId} (${money(sale.total)}), o gerente ou o `
+                + 'administrador precisa digitar a senha de autorização dele.';
+        }
+    }
 
     function openAuthModal() {
         if (sessaoEstado === 'carregando') {
@@ -1749,6 +1788,8 @@
     function closeAuthModal() {
         authModalEl.hidden = true;
         authPinEl.value = '';
+        vendaAguardandoAutorizacao = null;
+        if (authDescEl) authDescEl.textContent = AUTH_DESC_PADRAO;
     }
 
     authModalEl.addEventListener('click', (e) => {
@@ -1775,9 +1816,11 @@
                 method: 'POST',
                 body: { senha },
             });
+            const vendaEscolhida = vendaAguardandoAutorizacao;
             closeAuthModal();
             iniciarAutorizacao(res.autorizador, Number(res.expira_em_segundos) || 300);
-            mostrarAba('cancelar');
+            if (vendaEscolhida) openCancelConfirm(vendaEscolhida);
+            else mostrarAba('cancelar');
         } catch (err) {
             authErrorEl.textContent = err.message;
             authErrorEl.hidden = false;
@@ -1882,6 +1925,11 @@
     function closeCancelConfirm() {
         cancelConfirmModalEl.hidden = true;
         saleToCancel = null;
+        // Veio do botão do Histórico: a senha valeu só para aquele pedido.
+        if (cancelamentoAvulso) {
+            cancelamentoAvulso = false;
+            if (cancelViewEl.hidden) encerrarAutorizacao();
+        }
     }
 
     cancelConfirmModalEl.addEventListener('click', (e) => {
@@ -1907,6 +1955,7 @@
             });
             closeCancelConfirm();
             renderCancelList();
+            renderHistory();
             renderCatalog();
             showToast(`Pedido #${sale.orderId} cancelado — itens devolvidos ao estoque`);
         } catch (err) {

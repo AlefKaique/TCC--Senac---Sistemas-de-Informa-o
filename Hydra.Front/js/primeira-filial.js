@@ -99,15 +99,39 @@
         else input.removeAttribute('aria-invalid');
     }
 
+    /* Erro de um campo, mostrado só logo abaixo dele. Antes a mesma frase
+       aparecia também na caixa de erro geral da etapa ("CNPJ inválido"
+       duas vezes). A caixa geral fica para falhas do servidor. O CNPJ usa a
+       linha de situação que já tinha (consulta à BrasilAPI). */
+    function erroNoCampo(input, mensagem) {
+        marcarInvalido(input, Boolean(mensagem));
+        if (input === campos.cnpj) {
+            statusCnpj(mensagem || '', mensagem ? 'erro' : '');
+            return;
+        }
+        let linha = document.getElementById(`${input.id}Erro`);
+        if (!linha) {
+            if (!mensagem) return;
+            linha = document.createElement('p');
+            linha.id = `${input.id}Erro`;
+            linha.className = 'pf-erro-campo';
+            linha.setAttribute('role', 'alert');
+            input.insertAdjacentElement('afterend', linha);
+            input.setAttribute('aria-describedby', linha.id);
+        }
+        linha.textContent = mensagem || '';
+        linha.hidden = !mensagem;
+    }
+
     /* ================= Máscaras ================= */
 
     campos.telefone.addEventListener('input', () => {
         campos.telefone.value = mascararTelefone(campos.telefone.value);
-        marcarInvalido(campos.telefone, false);
+        erroNoCampo(campos.telefone, '');
     });
     campos.cep.addEventListener('input', () => {
         campos.cep.value = mascararCep(campos.cep.value);
-        marcarInvalido(campos.cep, false);
+        erroNoCampo(campos.cep, '');
     });
     campos.cnpj.addEventListener('input', () => {
         campos.cnpj.value = mascararCnpj(campos.cnpj.value);
@@ -115,7 +139,7 @@
         marcarInvalido(campos.cnpj, false);
         statusCnpj('');
     });
-    campos.nome.addEventListener('input', () => marcarInvalido(campos.nome, false));
+    campos.nome.addEventListener('input', () => erroNoCampo(campos.nome, ''));
     // Os botões de sugestão ("Matriz", "Loja 1", "Centro") saíram: o nome
     // desta filial vira o nome da loja, e "Matriz" não serve para isso.
 
@@ -125,8 +149,7 @@
         const cnpj = window.hydraCnpj.normalizar(campos.cnpj.value);
         if (!cnpj) {
             cnpjVerificado = null;
-            statusCnpj('');
-            return;
+            throw new Error('Informe o CNPJ da filial.');
         }
         if (!window.hydraCnpj.validoLocal(cnpj)) {
             throw new Error('CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.');
@@ -142,8 +165,8 @@
     /** Devolve true se a etapa atual pode avançar; senão mostra o erro e foca o campo. */
     async function validarEtapa(nome) {
         const falhar = (input, mensagem) => {
-            mostrarErro(mensagem);
-            marcarInvalido(input, true);
+            mostrarErro('');
+            erroNoCampo(input, mensagem);
             input.focus();
             return false;
         };
@@ -155,16 +178,18 @@
         }
 
         if (nome === 'dados') {
+            // CNPJ e telefone são obrigatórios. Os dois são conferidos de uma
+            // vez, para a pessoa ver tudo o que falta; o foco vai ao primeiro.
+            const erroTelefone = window.hydraTelefone.erro(campos.telefone.value);
+            let erroCnpj = null;
             try {
                 await verificarCnpj();
             } catch (err) {
-                statusCnpj(err.message, 'erro');
-                return falhar(campos.cnpj, err.message);
+                erroCnpj = err.message;
             }
-            const tel = soDigitos(campos.telefone.value);
-            if (tel && !/^[1-9][1-9](?:[2-8]\d{7}|9\d{8})$/.test(tel)) {
-                return falhar(campos.telefone, 'Telefone inválido. Use DDD + número, ex.: (11) 99999-8888.');
-            }
+            if (erroTelefone) erroNoCampo(campos.telefone, erroTelefone);
+            if (erroCnpj) return falhar(campos.cnpj, erroCnpj);
+            if (erroTelefone) return falhar(campos.telefone, erroTelefone);
         }
 
         if (nome === 'endereco') {
@@ -276,6 +301,16 @@
             if (err && err.status === 401) {
                 mostrarErro('Sua sessão terminou. Entre no sistema de novo.');
                 setTimeout(() => { window.location.href = 'login.html'; }, 2000);
+                return;
+            }
+            // Erro de um campo apontado pelo servidor (CNPJ já usado por
+            // outra filial, por exemplo): volta à etapa dele e marca o campo.
+            const campo = err && err.data && err.data.campo;
+            const etapaDoCampo = { nome: 'nome', cnpj: 'dados', telefone: 'dados' }[campo];
+            if (etapaDoCampo && etapas.includes(etapaDoCampo)) {
+                irPara(etapas.indexOf(etapaDoCampo));
+                erroNoCampo(campos[campo], err.message);
+                campos[campo].focus();
                 return;
             }
             mostrarErro(mensagemDeFalha(err));

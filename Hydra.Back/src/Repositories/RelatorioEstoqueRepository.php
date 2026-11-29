@@ -138,7 +138,11 @@ final class RelatorioEstoqueRepository
                FROM movimentacoes_estoque m
                JOIN produtos p ON p.id_produto = m.id_produto
               WHERE {$filtro}
-              GROUP BY p.id_produto
+              -- Todas as colunas de p no GROUP BY (e não só o id): com o
+              -- HAVING, o MySQL com ONLY_FULL_GROUP_BY deixava de aceitar
+              -- p.nome & cia. e o Relatório inteiro respondia erro 500.
+              -- Como são todas do mesmo produto, o resultado não muda.
+              GROUP BY p.id_produto, p.nome, p.categoria, p.unidade, p.quantidade, p.estoque_minimo, p.status
              HAVING entradas > 0 OR vendido <> 0
               ORDER BY p.nome ASC
               LIMIT :pp_limite",

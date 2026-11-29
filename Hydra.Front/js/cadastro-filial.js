@@ -54,12 +54,54 @@
         else delete cnpjStatus.dataset.status;
     }
 
+    /* Erro de um campo, só logo abaixo dele. Antes "CNPJ inválido" aparecia
+       duas vezes: embaixo do campo e na caixa de erro do formulário. A caixa
+       fica para falhas que não são de um campo (servidor fora do ar...). */
+    function erroNoCampo(input, mensagem) {
+        if (mensagem) input.setAttribute('aria-invalid', 'true');
+        else input.removeAttribute('aria-invalid');
+        if (input === campos.cnpj) {
+            atualizarStatusCnpj(mensagem || '', mensagem ? 'erro' : '');
+            return;
+        }
+        let linha = document.getElementById(`${input.id}Erro`);
+        if (!linha) {
+            if (!mensagem) return;
+            linha = document.createElement('small');
+            linha.id = `${input.id}Erro`;
+            linha.className = 'hydro-cnpj-status';
+            linha.dataset.status = 'erro';
+            linha.setAttribute('role', 'alert');
+            input.insertAdjacentElement('afterend', linha);
+            input.setAttribute('aria-describedby', linha.id);
+        }
+        linha.textContent = mensagem || '';
+        linha.hidden = !mensagem;
+    }
+
+    function soDigitos(valor) {
+        return String(valor || '').replace(/\D/g, '');
+    }
+
+    function mascararTelefone(valor) {
+        const d = soDigitos(valor).slice(0, 11);
+        if (d.length <= 2) return d.length ? `(${d}` : '';
+        if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+        if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+        return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    }
+
+    campos.telefone.addEventListener('input', () => {
+        campos.telefone.value = mascararTelefone(campos.telefone.value);
+        erroNoCampo(campos.telefone, '');
+    });
+    campos.nome.addEventListener('input', () => erroNoCampo(campos.nome, ''));
+
     async function verificarCnpjBrasilApi() {
         const cnpj = window.hydraCnpj.normalizar(campos.cnpj.value);
         if (!cnpj) {
             cnpjBrasilApiVerificado = null;
-            atualizarStatusCnpj('');
-            return;
+            throw new Error('Informe o CNPJ da filial.');
         }
         if (!window.hydraCnpj.validoLocal(cnpj)) {
             throw new Error('CNPJ inválido. Confira os 14 caracteres e os dígitos verificadores.');
@@ -84,6 +126,8 @@
         atualizarStatusCnpj('');
     });
     campos.cnpj.addEventListener('blur', () => {
+        // Campo ainda vazio ao sair: só avisa quando tentar salvar.
+        if (!window.hydraCnpj.normalizar(campos.cnpj.value)) return;
         verificarCnpjBrasilApi().catch((falha) => {
             cnpjBrasilApiVerificado = null;
             atualizarStatusCnpj(falha.message, 'erro');
@@ -105,7 +149,7 @@
     function preencher(filial) {
         campos.nome.value = filial.nome || '';
         campos.cnpj.value = mascararCnpj(filial.cnpj || '');
-        campos.telefone.value = filial.telefone || '';
+        campos.telefone.value = mascararTelefone(filial.telefone || '');
         campos.cep.value = filial.cep || '';
         campos.endereco.value = filial.endereco || '';
         campos.cidade.value = filial.cidade || '';
@@ -137,19 +181,21 @@
         e.preventDefault();
         mostrarErro('');
 
+        // Nome, CNPJ e telefone são obrigatórios; os três são conferidos de
+        // uma vez e o foco vai ao primeiro que tiver problema.
         const nome = campos.nome.value.trim();
-        if (!nome) {
-            mostrarErro('Informe o nome da filial.');
-            campos.nome.focus();
-            return;
-        }
-
+        const problemas = [];
+        if (!nome) problemas.push([campos.nome, 'Informe o nome da filial.']);
         try {
             await verificarCnpjBrasilApi();
         } catch (falha) {
-            atualizarStatusCnpj(falha.message, 'erro');
-            mostrarErro(falha.message);
-            campos.cnpj.focus();
+            problemas.push([campos.cnpj, falha.message]);
+        }
+        const erroTelefone = window.hydraTelefone.erro(campos.telefone.value);
+        if (erroTelefone) problemas.push([campos.telefone, erroTelefone]);
+        if (problemas.length) {
+            problemas.forEach(([input, mensagem]) => erroNoCampo(input, mensagem));
+            problemas[0][0].focus();
             return;
         }
 
@@ -177,6 +223,13 @@
         } catch (err) {
             btnSalvar.disabled = false;
             btnSalvar.textContent = textoOriginal;
+            // Erro de um campo apontado pelo servidor (ex.: CNPJ já usado).
+            const campo = err && err.data && err.data.campo;
+            if (campo && campos[campo]) {
+                erroNoCampo(campos[campo], err.message);
+                campos[campo].focus();
+                return;
+            }
             mostrarErro(err.status === undefined
                 ? 'Não foi possível falar com o servidor. Confira a internet e tente de novo.'
                 : err.message);

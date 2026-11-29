@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/caixa.css">
+    <link rel="stylesheet" href="../css/caixa.css?v=2026112890">
     <link rel="stylesheet" href="../css/menu-submenu.css?v=2026112606">
     <link rel="stylesheet" href="../css/public-demo.css?v=2026112810">
     <link rel="stylesheet" href="../css/font-size.css">
@@ -101,8 +101,9 @@
                     <button type="button" class="hydro-order-tab" data-view="historico">Histórico de Vendas</button>
                     <!-- Só abre depois da senha de autorização do gerente ou
                          administrador (modal hydroAuthModal). -->
-                    <button type="button" class="hydro-order-tab hydro-order-tab-danger" data-view="cancelar">
-                        <i class="hydro-ic hydro-ic-lock" aria-hidden="true"></i>Cancelar Venda
+                    <button type="button" class="hydro-order-tab hydro-order-tab-danger" data-view="cancelar"
+                        title="Lista as vendas concluídas para escolher qual cancelar (pede a senha do gerente)">
+                        <i class="hydro-ic hydro-ic-lock" aria-hidden="true"></i>Cancelar vendas
                     </button>
                     <button type="button" class="hydro-order-tab hydro-catalog-open-btn" id="hydroOpenWeightedCatalog" data-demo-allow>
                         <i class="hydro-ic hydro-ic-search" aria-hidden="true"></i>Códigos hortifrúti padrão
@@ -489,7 +490,7 @@
                     </button>
                 </div>
 
-                <p class="hydro-auth-desc">Para cancelar uma venda, o gerente ou o administrador precisa digitar a
+                <p class="hydro-auth-desc" id="hydroAuthDesc">Para cancelar uma venda, o gerente ou o administrador precisa digitar a
                     senha de autorização dele. Essa senha é cadastrada pelo administrador na tela Equipe.</p>
 
                 <label for="hydroAuthPin">Senha de autorização</label>
@@ -616,7 +617,7 @@
     <script src="../js/public-demo.js?v=2026112820"></script>
     <script src="../js/font-size.js"></script>
     <script src="../js/barcode-scanner.js"></script>
-    <script src="../js/caixa.js?v=2026112870"></script>
+    <script src="../js/caixa.js?v=2026112890"></script>
 </body>
 
 </html>

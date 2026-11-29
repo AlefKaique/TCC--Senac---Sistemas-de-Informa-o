@@ -13,7 +13,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/cadastro.css">
-  <link rel="stylesheet" href="../css/primeira-filial.css">
+  <link rel="stylesheet" href="../css/primeira-filial.css?v=2026112890">
 </head>
 
 <!--
@@ -59,7 +59,7 @@
 
             <ul class="pf-lista-passos" aria-label="O que vamos preencher">
               <li><span class="pf-num">1</span> Nome da filial</li>
-              <li><span class="pf-num">2</span> CNPJ e telefone <em>(opcional)</em></li>
+              <li><span class="pf-num">2</span> CNPJ e telefone</li>
               <li><span class="pf-num">3</span> Endereço <em>(opcional)</em></li>
               <li data-requer-catalogo><span class="pf-num">4</span> Catálogo de hortifrúti <em>(opcional)</em></li>
             </ul>
@@ -81,16 +81,16 @@
           <!-- 2 · Dados cadastrais -->
           <section class="pf-etapa" data-etapa="dados" hidden>
             <h1 class="signup__title" tabindex="-1">CNPJ e telefone</h1>
-            <p class="signup__hint">Opcional. Em branco, a filial usa os dados da loja. Você pode preencher depois.</p>
+            <p class="signup__hint">Os dois são obrigatórios. O CNPJ é conferido na BrasilAPI e o telefone precisa ter um DDD que exista.</p>
             <div class="field">
-              <label for="pfCnpj">CNPJ</label>
-              <input type="text" id="pfCnpj" maxlength="18" placeholder="00.000.000/0000-00"
+              <label for="pfCnpj">CNPJ <span class="pf-obrigatorio" aria-hidden="true">*</span></label>
+              <input type="text" id="pfCnpj" maxlength="18" placeholder="00.000.000/0000-00" required aria-required="true"
                 aria-describedby="pfCnpjStatus">
               <p class="field__hint pf-cnpj-status" id="pfCnpjStatus" role="status" aria-live="polite"></p>
             </div>
             <div class="field">
-              <label for="pfTelefone">Telefone</label>
-              <input type="text" id="pfTelefone" maxlength="15" inputmode="tel" placeholder="(00) 00000-0000">
+              <label for="pfTelefone">Telefone <span class="pf-obrigatorio" aria-hidden="true">*</span></label>
+              <input type="text" id="pfTelefone" maxlength="15" inputmode="tel" placeholder="(00) 00000-0000" required aria-required="true">
             </div>
           </section>
 
@@ -182,7 +182,8 @@
 
   <script src="../js/api.js?v=2026112820"></script>
   <script src="../js/cnpj-brasilapi.js"></script>
-  <script src="../js/primeira-filial.js?v=2026112820"></script>
+  <script src="../js/telefone-br.js?v=2026112890"></script>
+  <script src="../js/primeira-filial.js?v=2026112890"></script>
 </body>
 
 </html>

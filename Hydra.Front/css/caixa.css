@@ -1927,6 +1927,13 @@ body {
     color: #fff;
 }
 
+/* Ações de cada pedido no Histórico: ver detalhes e cancelar. */
+.hydro-history-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
 /* Venda cancelada no Histórico */
 .hydro-sale-cancelled td {
     color: var(--muted-soft);

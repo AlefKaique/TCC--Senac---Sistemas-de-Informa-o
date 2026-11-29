@@ -138,6 +138,17 @@
 .pf-cnpj-status[data-status="erro"] { color: var(--danger); }
 .pf-cnpj-status[data-status="sucesso"] { color: var(--success); }
 
+/* Erro de um campo, logo abaixo dele (js/primeira-filial.js, erroNoCampo). */
+.pf-erro-campo {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--danger);
+}
+.pf-erro-campo[hidden] { display: none; }
+
+.pf-obrigatorio { color: var(--danger); }
+
 .pf-opcao {
   padding: 16px;
   border: 1.5px solid var(--gray-300);

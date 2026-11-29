@@ -117,10 +117,48 @@ final class Validacao
     }
 
     /** DDD válido (11 a 99, sem zero) + 8 dígitos (fixo) ou 9 começando com 9 (celular). */
-    public static function telefoneValido(string $valor): bool
+    /** DDDs em uso no Brasil (plano de numeração da Anatel). */
+    private const DDDS = [
+        11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28,
+        31, 32, 33, 34, 35, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48, 49,
+        51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+        71, 73, 74, 75, 77, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89,
+        91, 92, 93, 94, 95, 96, 97, 98, 99,
+    ];
+
+    /**
+     * Motivo de o telefone ser inválido, ou null se ele pode existir:
+     * DDD em uso, celular com 11 dígitos começando com 9, fixo com 10
+     * dígitos começando de 2 a 5, e não todos os dígitos iguais. Não há
+     * serviço público que diga se o número está ativo; é a checagem possível.
+     * Mesma regra de js/telefone-br.js, no front-end.
+     */
+    public static function erroTelefone(string $valor): ?string
     {
         $tel = self::soDigitos($valor);
-        return (bool) preg_match('/^[1-9][1-9](?:[2-8]\d{7}|9\d{8})$/', $tel);
+        if (strlen($tel) !== 10 && strlen($tel) !== 11) {
+            return 'Telefone inválido. Use DDD + número, ex.: (11) 99999-8888 ou (11) 3333-4444.';
+        }
+        $ddd = (int) substr($tel, 0, 2);
+        if (!in_array($ddd, self::DDDS, true)) {
+            return "Telefone inválido: o DDD {$ddd} não existe.";
+        }
+        $numero = substr($tel, 2);
+        if (preg_match('/^(\d)\1+$/', $numero)) {
+            return 'Telefone inválido: o número não pode ter todos os dígitos iguais.';
+        }
+        if (strlen($numero) === 9 && $numero[0] !== '9') {
+            return 'Telefone inválido: celular tem 9 dígitos e começa com 9, ex.: (11) 99999-8888.';
+        }
+        if (strlen($numero) === 8 && !in_array($numero[0], ['2', '3', '4', '5'], true)) {
+            return 'Telefone inválido: telefone fixo tem 8 dígitos e começa de 2 a 5, ex.: (11) 3333-4444.';
+        }
+        return null;
+    }
+
+    public static function telefoneValido(string $valor): bool
+    {
+        return self::erroTelefone($valor) === null;
     }
 
     public static function cepValido(string $valor): bool
