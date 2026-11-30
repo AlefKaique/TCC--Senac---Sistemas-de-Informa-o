@@ -875,7 +875,7 @@ html[data-hydra-theme="dark"] .hero__chip {
 }
 
 /* Planos: a regra geral de cartões pinta todos com a mesma superfície; o
-   Flex continua em destaque (o degradê azul fica por cima da cor). */
+   Premium continua em destaque (o degradê azul fica por cima da cor). */
 html[data-hydra-theme="dark"] .plan-card.plan-card--featured {
   border-color: #4f68bd;
   box-shadow: 0 30px 70px rgba(0, 0, 0, .5);

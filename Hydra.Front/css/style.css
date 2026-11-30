@@ -955,7 +955,7 @@ img{ max-width:100%; display:block; }
   box-shadow: 0 22px 50px rgba(27,42,99,.16);
   border-color: rgba(30,58,138,.35);
 }
-/* Plano mensal em destaque: azul, mais alto e com sombra maior. Ele cresce
+/* Plano anual em destaque: azul, mais alto e com sombra maior. Ele cresce
    para cima (margem negativa) em vez de subir inteiro, então a base dos três
    cartões, e os botões, continuam alinhados. */
 .plan-card--featured{
@@ -1005,6 +1005,22 @@ img{ max-width:100%; display:block; }
 .plan-card--featured .plan-card__name{ color: var(--orange); }
 
 .plan-card__price{ display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; }
+.plan-card__trial-pricing{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:4px;
+}
+.plan-card__old-price{
+  color:var(--gray-600);
+  font-size:.88rem;
+  text-decoration:line-through;
+}
+.plan-card__price-prefix{
+  color:var(--gray-600);
+  font-size:.9rem;
+}
+.plan-card__trial-pricing .plan-card__note{ margin-top:0; }
 .plan-card__times{
   font-size: 0.9rem;
   color: var(--gray-600);
