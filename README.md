@@ -11,3 +11,34 @@ A partir de agora o acompanhamento do desenvolvimento de seu TCC 1 ou 2 será ta
 
 ## Atenção!
 Este arquivo deve ser alterado no decorrer do desenvolvimento de seu TCC.
+
+## Implantação (deploy) no Render
+
+O Hydra é publicado como um único serviço Web no Render. O serviço usa Docker
+e serve o frontend e a API PHP no mesmo domínio. A configuração está em
+[render.yaml](./render.yaml) e a imagem é definida pelo [Dockerfile](./Dockerfile)
+da raiz do repositório.
+
+### Publicar o serviço
+
+1. No Render, selecione **New > Blueprint** e conecte este repositório.
+2. Confirme o runtime **Docker**, o Dockerfile `./Dockerfile` e o contexto `.`.
+   Não configure `yarn start`: o projeto não é uma aplicação Node.
+3. Crie um banco MySQL externo e configure no serviço as variáveis
+   `DB_HOST`, `DB_USER` e `DB_PASS`. Use também `DB_PORT=3306` e
+   `DB_NAME=hydra_db`. As credenciais não devem ser incluídas neste repositório;
+   preencha-as no ambiente do serviço no Render.
+4. Prepare o banco executando [Hydra.Back/schema.sql](./Hydra.Back/schema.sql)
+   antes de testar a aplicação. O schema representa o estado final do banco e
+   pressupõe uma base limpa; consulte os comentários do próprio arquivo antes
+   de aplicá-lo a um banco que já contenha dados.
+5. Configure as demais variáveis de ambiente indicadas em `render.yaml` de
+   acordo com os serviços habilitados, como e-mail e integrações. Não publique
+   chaves ou tokens no código.
+6. Após o deploy, confira a rota de saúde `/api/health`. O Render também usa
+   essa rota para verificar se o serviço está respondendo.
+
+O frontend e a API ficam disponíveis no domínio público do serviço. Se alterar
+o domínio ou o nome do serviço, revise as URLs `APP_URL` e de webhook em
+`render.yaml`. Para executar localmente ou consultar detalhes adicionais,
+veja [COMO-RODAR.md](./COMO-RODAR.md).
