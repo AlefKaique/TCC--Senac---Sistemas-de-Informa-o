@@ -140,12 +140,14 @@
                     <section class="hydro-card">
                         <div class="hydro-card-header">
                             <h2>Endereço</h2>
-                            <p>Endereço físico da filial. Em branco, a filial usa o endereço da loja.</p>
+                            <p>Endereço físico da filial. Digite o CEP para preencher o endereço automaticamente. Em branco, a filial usa o endereço da loja.</p>
                         </div>
                         <div class="hydro-card-body hydro-settings-grid">
                             <div class="hydro-form-group">
                                 <label for="hydroFilialCep">CEP</label>
-                                <input type="text" id="hydroFilialCep" maxlength="10" inputmode="numeric" placeholder="00000-000">
+                                <input type="text" id="hydroFilialCep" maxlength="9" inputmode="numeric" placeholder="00000-000"
+                                    autocomplete="postal-code" aria-describedby="hydroFilialCepStatus">
+                                <small class="hydro-cnpj-status" id="hydroFilialCepStatus" role="status" aria-live="polite"></small>
                             </div>
                             <div class="hydro-form-group hydro-span-2">
                                 <label for="hydroFilialEndereco"><i class="hydro-ic hydro-ic-map-pin"></i> Endereço</label>
@@ -252,7 +254,8 @@
     <script src="../js/font-size.js"></script>
     <script src="../js/cnpj-brasilapi.js"></script>
     <script src="../js/telefone-br.js?v=2026112890"></script>
-    <script src="../js/cadastro-filial.js?v=2026112890"></script>
+    <script src="../js/cep-consulta.js?v=2026120401"></script>
+    <script src="../js/cadastro-filial.js?v=2026120401"></script>
 </body>
 
 </html>

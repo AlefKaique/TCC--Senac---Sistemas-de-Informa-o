@@ -33,6 +33,9 @@
     const cnpjStatus = document.getElementById('hydroFilialCnpjBrasilApiStatus');
     let cnpjBrasilApiVerificado = null;
 
+    // CEP: máscara, consulta (ViaCEP/BrasilAPI) e preenchimento de endereço/cidade/UF.
+    const cep = window.hydraCep.ligarFormulario(campos, document.getElementById('hydroFilialCepStatus'));
+
     function mostrarErro(texto) {
         erro.textContent = texto || '';
         erro.hidden = !texto;
@@ -62,6 +65,10 @@
         else input.removeAttribute('aria-invalid');
         if (input === campos.cnpj) {
             atualizarStatusCnpj(mensagem || '', mensagem ? 'erro' : '');
+            return;
+        }
+        if (input === campos.cep) {
+            cep.mostrarErro(mensagem);
             return;
         }
         let linha = document.getElementById(`${input.id}Erro`);
@@ -150,7 +157,7 @@
         campos.nome.value = filial.nome || '';
         campos.cnpj.value = mascararCnpj(filial.cnpj || '');
         campos.telefone.value = mascararTelefone(filial.telefone || '');
-        campos.cep.value = filial.cep || '';
+        campos.cep.value = window.hydraCep.mascarar(filial.cep || '');
         campos.endereco.value = filial.endereco || '';
         campos.cidade.value = filial.cidade || '';
         // Estado fora da lista curta do seletor (ex.: GO) ganha uma opção própria.
@@ -159,6 +166,8 @@
         }
         campos.estado.value = filial.estado || '';
         campos.status.value = filial.status || 'ativa';
+        // CEP já salvo: não consulta de novo nem troca o endereço gravado.
+        cep.marcarComoVerificado();
     }
 
     function travarStatusSePreciso(filial, filiais, idFilialAtiva) {
@@ -181,8 +190,9 @@
         e.preventDefault();
         mostrarErro('');
 
-        // Nome, CNPJ e telefone são obrigatórios; os três são conferidos de
-        // uma vez e o foco vai ao primeiro que tiver problema.
+        // Nome, CNPJ e telefone são obrigatórios; o CEP é opcional, mas se
+        // vier precisa existir. Tudo é conferido de uma vez e o foco vai ao
+        // primeiro campo com problema.
         const nome = campos.nome.value.trim();
         const problemas = [];
         if (!nome) problemas.push([campos.nome, 'Informe o nome da filial.']);
@@ -193,6 +203,11 @@
         }
         const erroTelefone = window.hydraTelefone.erro(campos.telefone.value);
         if (erroTelefone) problemas.push([campos.telefone, erroTelefone]);
+        try {
+            await cep.verificar();
+        } catch (falha) {
+            problemas.push([campos.cep, falha.message]);
+        }
         if (problemas.length) {
             problemas.forEach(([input, mensagem]) => erroNoCampo(input, mensagem));
             problemas[0][0].focus();

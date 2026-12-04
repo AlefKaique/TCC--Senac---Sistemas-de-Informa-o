@@ -49,6 +49,9 @@
     let enviando = false;
     let cnpjVerificado = null;
 
+    // CEP: máscara, consulta (ViaCEP/BrasilAPI) e preenchimento de endereço/cidade/UF.
+    const cep = window.hydraCep.ligarFormulario(campos, $('pfCepStatus'));
+
     /* ================= Utilidades ================= */
 
     function mostrarErro(texto) {
@@ -72,11 +75,6 @@
         if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
         if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
         return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-    }
-
-    function mascararCep(valor) {
-        const d = soDigitos(valor).slice(0, 8);
-        return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
     }
 
     function mascararCnpj(valor) {
@@ -109,6 +107,10 @@
             statusCnpj(mensagem || '', mensagem ? 'erro' : '');
             return;
         }
+        if (input === campos.cep) {
+            cep.mostrarErro(mensagem);
+            return;
+        }
         let linha = document.getElementById(`${input.id}Erro`);
         if (!linha) {
             if (!mensagem) return;
@@ -129,10 +131,7 @@
         campos.telefone.value = mascararTelefone(campos.telefone.value);
         erroNoCampo(campos.telefone, '');
     });
-    campos.cep.addEventListener('input', () => {
-        campos.cep.value = mascararCep(campos.cep.value);
-        erroNoCampo(campos.cep, '');
-    });
+    // Máscara e consulta do CEP: window.hydraCep.ligarFormulario (acima).
     campos.cnpj.addEventListener('input', () => {
         campos.cnpj.value = mascararCnpj(campos.cnpj.value);
         cnpjVerificado = null;
@@ -193,8 +192,13 @@
         }
 
         if (nome === 'endereco') {
-            const cep = soDigitos(campos.cep.value);
-            if (cep && cep.length !== 8) return falhar(campos.cep, 'CEP inválido. Use 8 números, ex.: 01310-100.');
+            // CEP opcional; se vier, precisa existir (ViaCEP/BrasilAPI). Com as APIs
+            // fora do ar, verificar() só avisa e deixa seguir.
+            try {
+                await cep.verificar();
+            } catch (err) {
+                return falhar(campos.cep, err.message);
+            }
         }
 
         return true;
@@ -306,7 +310,7 @@
             // Erro de um campo apontado pelo servidor (CNPJ já usado por
             // outra filial, por exemplo): volta à etapa dele e marca o campo.
             const campo = err && err.data && err.data.campo;
-            const etapaDoCampo = { nome: 'nome', cnpj: 'dados', telefone: 'dados' }[campo];
+            const etapaDoCampo = { nome: 'nome', cnpj: 'dados', telefone: 'dados', cep: 'endereco' }[campo];
             if (etapaDoCampo && etapas.includes(etapaDoCampo)) {
                 irPara(etapas.indexOf(etapaDoCampo));
                 erroNoCampo(campos[campo], err.message);

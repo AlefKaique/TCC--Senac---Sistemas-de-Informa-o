@@ -265,7 +265,7 @@ final class FilialController
         $opcionais['telefone'] = Validacao::soDigitos($opcionais['telefone']);
         if ($opcionais['cep'] !== null) {
             if (!Validacao::soMascaraNumerica($opcionais['cep']) || !Validacao::cepValido($opcionais['cep'])) {
-                return ['erro' => 'CEP inválido. Use 8 números, ex.: 01310-100.', 'status' => 422];
+                return ['erro' => 'CEP inválido. Use 8 números, ex.: 01310-100.', 'campo' => 'cep', 'status' => 422];
             }
             $opcionais['cep'] = Validacao::soDigitos($opcionais['cep']);
         }

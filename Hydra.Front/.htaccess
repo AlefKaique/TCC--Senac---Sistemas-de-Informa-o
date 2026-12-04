@@ -23,11 +23,12 @@ RewriteRule ^$ /pages/index.html [R=302,L]
     Header setifempty Referrer-Policy "strict-origin-when-cross-origin"
     # Content Security Policy: segunda barreira contra XSS. Scripts só do
     # próprio domínio (nenhum script inline, eval ou CDN); fontes do Google
-    # Fonts; fetch só para a própria API e para a BrasilAPI (consulta de
-    # CNPJ). Estilos inline continuam liberados porque o JS das telas ajusta
+    # Fonts; fetch só para a própria API, para a BrasilAPI (consulta de
+    # CNPJ e reserva do CEP) e para o ViaCEP (consulta de CEP). Estilos
+    # inline continuam liberados porque o JS das telas ajusta
     # element.style e a impressão A4 do caixa usa <style> na janela aberta.
     # Imagens data:/blob: cobrem o QR Code do Pix e a prévia da logo.
-    Header setifempty Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://brasilapi.com.br; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    Header setifempty Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://brasilapi.com.br https://viacep.com.br; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     # HSTS: depois do primeiro acesso por HTTPS, o navegador recusa HTTP
     # neste domínio por 1 ano. Só em HTTPS — no Render ele termina no proxy,
     # por isso o X-Forwarded-Proto.

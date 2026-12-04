@@ -97,10 +97,12 @@
           <!-- 3 · Endereço -->
           <section class="pf-etapa" data-etapa="endereco" hidden>
             <h1 class="signup__title" tabindex="-1">Onde fica a filial?</h1>
-            <p class="signup__hint">Opcional. Em branco, a filial usa o endereço da loja.</p>
+            <p class="signup__hint">Opcional. Digite o CEP e preenchemos o resto. Em branco, a filial usa o endereço da loja.</p>
             <div class="field">
               <label for="pfCep">CEP</label>
-              <input type="text" id="pfCep" maxlength="9" inputmode="numeric" placeholder="00000-000">
+              <input type="text" id="pfCep" maxlength="9" inputmode="numeric" placeholder="00000-000"
+                autocomplete="postal-code" aria-describedby="pfCepStatus">
+              <p class="field__hint pf-cnpj-status" id="pfCepStatus" role="status" aria-live="polite"></p>
             </div>
             <div class="field">
               <label for="pfEndereco">Endereço</label>
@@ -183,7 +185,8 @@
   <script src="../js/api.js?v=2026112820"></script>
   <script src="../js/cnpj-brasilapi.js"></script>
   <script src="../js/telefone-br.js?v=2026112890"></script>
-  <script src="../js/primeira-filial.js?v=2026112890"></script>
+  <script src="../js/cep-consulta.js?v=2026120401"></script>
+  <script src="../js/primeira-filial.js?v=2026120401"></script>
 </body>
 
 </html>

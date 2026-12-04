@@ -161,9 +161,15 @@ final class Validacao
         return self::erroTelefone($valor) === null;
     }
 
+    /**
+     * 8 dígitos, e não todos iguais ("00000-000" não existe). A existência
+     * do CEP é conferida no navegador (ViaCEP/BrasilAPI); o servidor não consulta
+     * a API para o salvamento não depender de um serviço de fora.
+     */
     public static function cepValido(string $valor): bool
     {
-        return strlen(self::soDigitos($valor)) === 8;
+        $cep = self::soDigitos($valor);
+        return strlen($cep) === 8 && !preg_match('/^(\d)\1{7}$/', $cep);
     }
 
     /**
